@@ -1,0 +1,5 @@
+# Private CMS bootstrap: compose merges this port mapping only when requested.
+services:
+  app:
+    ports:
+      - '127.0.0.1:3000:3000'

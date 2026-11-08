@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.local/
+.env
+.env.local
+media/*
+!media/.gitkeep
+*.tsbuildinfo
+*.log
+coverage/
+test-results/
+.env.production
+deploy/certs/
+artifacts/

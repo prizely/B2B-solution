@@ -1,0 +1,4 @@
+import {z} from 'zod'
+export const contactSchema=z.object({submissionId:z.uuid(),name:z.string().trim().min(1).max(120),organisation:z.string().trim().min(1).max(200),email:z.email().max(254),phone:z.string().trim().max(40).optional().default(''),message:z.string().trim().min(1).max(5000),solution:z.string().regex(/^\d+$/).optional(),source:z.string().max(500).startsWith('/'),locale:z.enum(['zh-Hant','en']),consent:z.literal(true),website:z.string().max(0).optional().default('')})
+export function allowedOrigin(origin:string|null,base:string){if(!origin)return false;try{return new URL(origin).origin===new URL(base).origin}catch{return false}}
+export function sameSubmission(a:Record<string,unknown>,b:Record<string,unknown>){return ['name','organisation','email','phone','message','source','locale'].every(k=>(a[k]||'')===(b[k]||''))&&String(a.solution||'')===String(b.solution||'')}

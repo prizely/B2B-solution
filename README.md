@@ -1,1 +1,85 @@
-# B2B-solution
+# Education / STEM website
+
+Next.js 16 + Payload 3 + PostgreSQL 18. Bilingual Traditional Chinese/English website with an ivory/teal design, blank media slots, CMS publishing and durable inquiry notifications.
+
+## Local development
+
+Requires Node **24.22.1+**, pnpm 10 and PostgreSQL 18. A compatible project-local Node binary is included as a development dependency; the system Node installation is unchanged.
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm db:local
+pnpm migrate
+pnpm seed
+pnpm dev
+```
+
+`db:local` uses the installed PostgreSQL binaries at `C:\Program Files\PostgreSQL\18\bin`. It creates an isolated cluster in `.local/postgres`, bound only to `127.0.0.1:55432`, a `b2b_solution` database and a dedicated `b2b_app` login. It does not change the existing PostgreSQL service on 5432. For an existing database, copy `.env.example` to `.env.local` and provide your own connection instead.
+
+The local helper writes random credentials to **`.env.local`**, which is ignored by Git. The initial CMS login is `ADMIN_EMAIL` / `ADMIN_PASSWORD` in that file. Do not use the development credentials or local database owner password on the VPS.
+
+- Website: http://127.0.0.1:3000/zh-Hant and `/en`
+- CMS: http://127.0.0.1:3000/admin
+- Local template editor: http://127.0.0.1:3000/customize
+- Database health: `/api/health`
+
+Sample content is seeded as **drafts**. In this prepared local instance, samples have been explicitly published for review and `TEMPLATE_MODE=false`, so public pages use PostgreSQL. To publish untouched samples in another development database, run `pnpm seed --publish-demo`; this flag is disabled in production. The seed never replaces existing content. Replace/review sample brand details, dates, claims and privacy text before a public launch.
+
+## Edit and publish
+
+In `/admin`, edit website settings, pages, solutions, categories, news, events, careers and milestones. Switch locale to supply both languages. Save drafts, preview, then publish; both language titles are required. Page sections support hero, alternating image/text, statistics, partners, team and FAQs, with visibility and sorting controls. Images remain empty until selected or uploaded. Media accepts JPEG, PNG and WebP up to 10MB; uploaded media is public, so do not upload private documents.
+
+The preview endpoint requires a CMS session and enables draft mode. Public content reads enforce the same published-only access rules as REST. Pages render dynamically, so publishing or unpublishing appears on the next page load without a stale content cache. Click **Exit preview / 結束預覽** to return to the public version. Draft preview metadata uses the same authenticated content as the page.
+
+`/customize` is a separate, development-only browser editor. Choose a language and section, edit fields, add/remove/reorder items and click **儲存並預覽**. Its saved content is visible only in the editor preview (`?template=1`), and only in that browser. Reset asks for confirmation inside the page, then restores the sample fixture. Missing or failed media stays blank; broken logos fall back to the brand name. Malformed saved data loads defaults without overwriting the original until you save/reset. Production always returns 404 for this editor. Browser edits are intentionally not automatically imported into CMS.
+
+Set `TEMPLATE_MODE=true` to use static sample fixtures without a database. Forms in that mode, and forms in the customizer preview, clearly show a demo confirmation and never save a lead.
+
+## Inquiries and email
+
+`POST /api/contact` validates input, origin, consent and honeypot; checks per-email rate limits; and uses a unique submission ID for idempotency. Inquiry creation and notification enqueueing share a PostgreSQL transaction. Inquiries and internal notes cannot be read anonymously. The VPS Nginx config adds IP rate limiting.
+
+Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `NOTIFICATION_EMAIL` and `SERVER_URL` in the environment, then run a worker:
+
+```powershell
+pnpm worker
+```
+
+SMTP credentials are not required for browsing or storing inquiries. Until configured and the worker is running, notifications remain pending; no real delivery is claimed. Failed notification jobs retry up to three times. The CMS shows their status; check **retryNotification** and save to queue another attempt. Emails contain a short organisation summary and a CMS link rather than the private message body. SMTP delivery is at-least-once: an interruption immediately after SMTP acceptance can produce a duplicate notification.
+
+## Validation
+
+```powershell
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm exec tsx scripts/verify-integration.ts
+pnpm exec tsx scripts/verify-http.ts
+pnpm build
+```
+
+The integration verifier refuses production or non-loopback databases. It creates temporary records, an isolated notification queue and a local-only SMTP receiver, verifies bilingual publishing, draft/private access, idempotency, delivery, failed delivery, atomic rollback and media upload, then removes its own fixtures. The HTTP verifier requires the prepared local sample content and a running server; it checks both languages, main/detail routes, metadata, CMS login, robots, sitemap, health and private API access. CLI tools terminate after awaited work because the installed Postgres adapter retains a monitoring connection.
+
+## Main code
+
+- `src/components/Site.tsx`: public layouts and interactions; `src/app/(frontend)/styles.css`: visual system and responsive layout.
+- `src/content/model.ts`, `fixtures.ts`, `server.ts`: shared view model, bilingual sample content and CMS adapter.
+- `src/components/Customizer.tsx`: local editor; `src/cms/schema.ts` and `src/payload.config.ts`: CMS collections and access rules.
+- `src/app/(frontend)/api/contact/route.ts`: contact endpoint; `src/cms/notifications.ts`: queued SMTP task.
+- `src/migrations/`: generated initial schema. Use `pnpm migrate:create <name>` for future schema changes, review the generated migration, then `pnpm migrate`.
+
+## Linux VPS deployment
+
+Deployment configuration is prepared but **has not been run on the company VPS**. Docker is not available in this development environment, so the container build and restore procedure still require validation there.
+
+1. Provide a Linux VPS with Docker Compose, a domain and valid TLS certificates. Put certificates at `deploy/certs/fullchain.pem` and `privkey.pem` (do not commit private keys).
+2. Create `.env.production` from `.env.example`. Set a unique `PAYLOAD_SECRET` of at least 32 characters, `SERVER_URL=https://your-domain`, the administrator initialization credentials and SMTP settings. Set `TEMPLATE_MODE=false`, `ENABLE_CUSTOMIZER=false`, `PAYLOAD_DB_PUSH=false`, `MEDIA_DIR=/data/media`. The legacy `NEXT_PUBLIC_SERVER_URL` is accepted as a fallback; prefer `SERVER_URL` for deployment. The server URL is read at runtime, so changing it does not require rebuilding.
+3. In the shell or a Git-ignored root `.env`, set `DB_PASSWORD` to a new long hexadecimal password. Compose uses that value internally; the DB port is not published. Select `APP_VERSION` as a release tag.
+4. Run `docker compose build app`, `docker compose up -d db`, `docker compose run --rm app node node_modules/payload/bin.js migrate`, then `docker compose run --rm app node --import tsx scripts/seed.ts`. This creates the administrator and draft content. Keep Nginx stopped. Temporarily set `SERVER_URL=http://localhost:3000` in `.env.production`, then run `docker compose -f compose.yaml -f compose.bootstrap.yaml up -d app`; this publishes only `127.0.0.1:3000` on the VPS. Connect using an SSH tunnel (`ssh -L 3000:127.0.0.1:3000 user@vps`). Sign in at `http://localhost:3000/admin` and publish reviewed bilingual settings/pages. The private HTTP bootstrap uses non-Secure cookies; normal production HTTPS automatically enables Secure cookies.
+5. Restore `SERVER_URL=https://your-domain`, then run `docker compose -f compose.yaml up -d --force-recreate app worker nginx` to remove the bootstrap port and start public HTTPS. Verify `/api/health`, public pages, CMS login, a test inquiry, a media upload and SMTP delivery; restart services and verify persistence. TLS private keys are excluded from both Git and the Docker build context and are mounted read-only at runtime.
+6. For migration from this local review instance, freeze content editing and export content with `pg_dump -Fc`; use matching PostgreSQL 18 `pg_restore` in the target. Copy the contents of local `media/` to the `media_data` volume. Exclude local/test inquiries and their jobs; use a new production administrator and secret. Review sample drafts before publication.
+7. Set `BACKUP_DIR` to an absolute directory outside the app and `BACKUP_REMOTE` to a company SSH destination. Schedule `deploy/backup.sh` daily. It pauses writes briefly, backs up DB and media, sends a second copy off-host, and retains 14 days locally. Configure matching remote retention with the company backup service.
+
+For restore, stop app/worker, restore `database.dump` into a clean database with `pg_restore --no-owner --no-acl -U b2b_app -d b2b_solution`, extract `media.tar.gz` into `/data`, then restart and check content, login and media. Perform this first in a disposable restore environment. Keep the previous release image and pre-migration backup; do not assume every schema change can be rolled back without restoring data.
+
+TLS renewal, the remote backup destination, production SMTP and VPS access are company-provided deployment inputs. No remote site, paid service or cloud database was created.
