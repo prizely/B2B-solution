@@ -1,4 +1,4 @@
 import { defineConfig, globalIgnores } from 'eslint/config'
 import next from 'eslint-config-next/core-web-vitals'
 import ts from 'eslint-config-next/typescript'
-export default defineConfig([...next, ...ts, globalIgnores(['.next/**','src/payload-types.ts','src/migrations/**','src/app/(payload)/admin/importMap.js','.local/**'])])
+export default defineConfig([...next, ...ts, globalIgnores(['.next/**','src/payload-types.ts','src/migrations/**','src/app/(payload)/admin/importMap.js','.local/**','public/reference/assets/**','artifacts/**'])])

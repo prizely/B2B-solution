@@ -1,4 +1,7 @@
-onlyBuiltDependencies:
-  - esbuild
-  - sharp
-  - node
+allowBuilds:
+  esbuild: true
+  node: true
+  sharp: true
+permissions:
+  dotenv:
+    skills: false

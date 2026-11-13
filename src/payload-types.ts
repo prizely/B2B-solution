@@ -170,17 +170,20 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Edit this single set of website settings in either language. Visible page content is managed under Pages.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
  */
 export interface SiteSetting {
   id: number;
+  singletonKey: string;
   brand: string;
-  tagline?: string | null;
-  logoAlt?: string | null;
-  address?: string | null;
-  copyright?: string | null;
   logoUrl?: string | null;
+  logoAlt?: string | null;
+  copyright?: string | null;
+  tagline?: string | null;
+  address?: string | null;
   phone?: string | null;
   email?: string | null;
   mapUrl?: string | null;
@@ -214,7 +217,19 @@ export interface SiteSetting {
       }[]
     | null;
   /**
-   * All visitor interface labels, validation messages and accessible control labels, by key.
+   * Edit the shared navigation, footer, contact links and images here. Choose the language above; the existing layout stays in place.
+   */
+  referenceContent?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Enquiry form labels and preview messages. Shared navigation and footer text are edited above.
    */
   ui:
     | {
@@ -268,19 +283,42 @@ export interface Media {
   };
 }
 /**
+ * Edit the published website here. Imported pages have visible text, image and link controls; other pages use content sections.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
  */
 export interface Page {
   id: number;
+  /**
+   * Page addresses are fixed after creation. Edit the content in either language using this address.
+   */
   slug: string;
+  /**
+   * Used in the dashboard and browser tab. Change on-page headings under Visible page content.
+   */
   title: string;
   description?: string | null;
+  /**
+   * Edit the text, images and links displayed on this page. For shared navigation and footer content, open Site Settings.
+   */
+  referenceContent?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   sections?:
     | {
         kind: 'hero' | 'split' | 'stats' | 'partners' | 'faq' | 'team';
         title?: string | null;
         eyebrow?: string | null;
+        /**
+         * Section text or imported reference layout HTML. Scripts and unsafe markup are removed before display.
+         */
         body?: string | null;
         image?: (number | null) | Media;
         imageUrl?: string | null;
@@ -310,6 +348,8 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Categories for the legacy templates. The imported website is edited under Pages.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "categories".
  */
@@ -321,6 +361,8 @@ export interface Category {
   createdAt: string;
 }
 /**
+ * These records power the legacy templates. Edit the current imported website under Pages.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "solutions".
  */
@@ -372,6 +414,8 @@ export interface Solution {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * These records power the legacy templates. Edit the current imported website under Pages.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "news".
  */
@@ -423,6 +467,8 @@ export interface News {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * These records power the legacy templates. Edit the current imported website under Pages.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "events".
  */
@@ -474,6 +520,8 @@ export interface Event {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * These records power the legacy templates. Edit the current imported website under Pages.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "careers".
  */
@@ -525,6 +573,8 @@ export interface Career {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * These records power the legacy templates. Edit the current imported website under Pages.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "milestones".
  */
@@ -593,9 +643,10 @@ export interface Inquiry {
   consent: boolean;
   status?: ('new' | 'in-progress' | 'completed') | null;
   notes?: string | null;
-  notificationStatus?: ('pending' | 'sent' | 'failed') | null;
+  notificationStatus?: ('pending' | 'retrying' | 'sent' | 'failed') | null;
+  notificationError?: string | null;
   /**
-   * Check and save to retry a failed notification.
+   * Check and save to queue one new attempt for a failed email. Notes and enquiry status are preserved.
    */
   retryNotification?: boolean | null;
   updatedAt: string;
@@ -831,12 +882,13 @@ export interface UsersSelect<T extends boolean = true> {
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
+  singletonKey?: T;
   brand?: T;
-  tagline?: T;
-  logoAlt?: T;
-  address?: T;
-  copyright?: T;
   logoUrl?: T;
+  logoAlt?: T;
+  copyright?: T;
+  tagline?: T;
+  address?: T;
   phone?: T;
   email?: T;
   mapUrl?: T;
@@ -869,6 +921,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         visible?: T;
         id?: T;
       };
+  referenceContent?: T;
   ui?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -882,6 +935,7 @@ export interface PagesSelect<T extends boolean = true> {
   slug?: T;
   title?: T;
   description?: T;
+  referenceContent?: T;
   sections?:
     | T
     | {
@@ -1236,6 +1290,7 @@ export interface InquiriesSelect<T extends boolean = true> {
   status?: T;
   notes?: T;
   notificationStatus?: T;
+  notificationError?: T;
   retryNotification?: T;
   updatedAt?: T;
   createdAt?: T;

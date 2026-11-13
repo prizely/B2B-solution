@@ -1,0 +1,35 @@
+/* Preserve the reference's own cascade while isolating app/editor defaults. */
+body:has(.reference-site) { background:#fff; color:#333; font-family:'Noto Sans TC',sans-serif; font-size:16px; line-height:1.6; }
+.reference-site p { color:inherit; white-space:normal; }
+.reference-site .container { margin:0 auto; }
+.reference-site .contact-form button { font:inherit; }
+.reference-site a:focus-visible,.reference-site button:focus-visible { outline:2px solid #147487; outline-offset:4px; }
+.reference-site header .menu li:focus-within .subMenu,.reference-site header .menu li.keyboard-open .subMenu { opacity:1; visibility:visible; display:block; }
+.reference-site .mTabList button.mainText { border:0; background:transparent; width:100%; text-align:left; }
+.reference-site [hidden] { display:none!important; }
+.reference-site .bannerList:not(.slick-initialized) > .item:not(:first-child) { display:none; }
+.reference-site .bannerList.hidden { visibility:visible; }
+.reference-site .dotsBox { position:relative; }
+.reference-pause { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.reference-pause:focus-visible { position:static; width:auto; height:auto; clip-path:none; margin:10px; padding:8px 16px; }
+.reference-site.js .cd-h-timeline__dates { display:block; overflow-x:auto; scrollbar-width:none; }
+.reference-site.js .cd-h-timeline__navigation { display:block; }
+.reference-site .contact-form { max-width:800px; margin:30px auto; }
+.reference-site .contact-form label { display:block; margin-bottom:20px; }
+.reference-site .contact-form .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 18px; }
+.reference-site .contact-form input,.reference-site .contact-form textarea { display:block; padding:11px 13px; width:100%; min-height:46px; font:inherit; }
+.reference-site .contact-form .consent { display:flex; gap:12px; align-items:flex-start; }
+.reference-site .contact-form .consent input { width:17px; min-height:17px; margin-top:4px; flex-shrink:0; }
+.reference-site .contact-form .button { border:0; color:white; padding:14px 24px; cursor:pointer; }
+.reference-site .contact-form .feedback { padding:15px; background:#e7f2ef; }
+.reference-site .contact-form .feedback.failure { background:#f6e6dc; }
+.reference-site .contact-form > h2,.reference-site .contact-form > p { display:none; }
+.reference-site .contact-form label { font-size:16px; line-height:1.6; }
+.reference-site .contact-form input,.reference-site .contact-form textarea { background:#fff; border:1px solid #ccc; border-radius:0; }
+.reference-site .contact-form .button { background:#6acdde; border-radius:10px; box-shadow:none; font-size:16px; }
+.reference-site .contact-form .consent { font-size:13px; }
+.reference-site .contact-form .honeypot { position:absolute!important; left:-10000px; }
+.reference-site .formBookingBox { z-index:1000; overflow-y:auto; }
+.reference-site .formBookingBox .buttonClose { cursor:pointer; }
+@media(max-width:600px){.reference-site .contact-form .form-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.reference-site *,.reference-site *::before,.reference-site *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

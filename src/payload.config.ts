@@ -11,7 +11,7 @@ import {payloadSecret,serverURL} from './lib/runtime'
 export default buildConfig({
   secret:payloadSecret(process.env),
   serverURL:serverURL(process.env),
-  admin:{user:'users',importMap:{baseDir:path.resolve(process.cwd(),'src')},livePreview:{collections:['pages','solutions','news','events','careers'],url:({data,collectionConfig,locale})=>`${serverURL(process.env)}/api/preview?collection=${collectionConfig?.slug}&id=${data.id}&locale=${locale.code}`},meta:{titleSuffix:' | Content Studio'}},
+  admin:{user:'users',importMap:{baseDir:path.resolve(process.cwd(),'src')},components:{beforeDashboard:['/cms/DashboardNotices#DashboardNotices']},livePreview:{collections:['pages','solutions','news','events','careers'],url:({data,collectionConfig,locale})=>`${serverURL(process.env)}/api/preview?collection=${collectionConfig?.slug}&id=${data.id}&locale=${locale.code}`},meta:{titleSuffix:' | Content Studio'}},
   localization:{locales:[{label:'繁體中文',code:'zh-Hant'},{label:'English',code:'en'}],defaultLocale:'zh-Hant',fallback:false},
   db:postgresAdapter({pool:{connectionString:process.env.DATABASE_URL},push:process.env.PAYLOAD_DB_PUSH==='true',migrationDir:path.resolve(process.cwd(),'src/migrations')}),
   collections:[users,settings,pages,categories,...['solutions','news','events','careers','milestones'].map(entryCollection),media,inquiries],

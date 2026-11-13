@@ -6,7 +6,7 @@ import config from '@payload-config'
 import {defaults} from './fixtures'
 import {loadContent} from './server'
 import type {Locale} from './model'
-export const requestContent=cache(async(locale:Locale,sample:boolean)=>{
+export const requestContent=cache(async(locale:Locale,sample:boolean,path?:string)=>{
   const user=!sample&&(await draftMode()).isEnabled?(await(await getPayload({config})).auth({headers:await headers()})).user:null
-  return {content:sample?structuredClone(defaults[locale]):await loadContent(locale,user),user}
+  return {content:sample?structuredClone(defaults[locale]):await loadContent(locale,user,path),user}
 })

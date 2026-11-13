@@ -1,0 +1,89 @@
+
+            .tag_b4{
+        padding-left: 30px;
+        left: 30px;
+        background-color: #F9A826;
+        color: #FFF9EF;
+    }
+    .tag_b4::before{
+        content: '';
+        position: absolute;
+        left: -10px;
+        top: 50%;
+        margin-top: -18.5px;
+        width: 40px;
+        height: 40px;
+        background-image: url(/reference/assets/8a1cd0b67b2229a5.png);
+        background-size: contain;
+        background-repeat: no-repeat;
+    }
+                .tag_b5{
+        left: 30px;
+        background-color: #F7AC33;
+        color: #FBFBFB;
+    }
+                .tag_b6{
+        left: 30px;
+        background-color: #9FE7D9;
+        color: #63605B;
+    }
+    
+
+    .sectionOfferingBox .wrap {
+        max-width: 1100px;
+    }
+
+    .cardList>li :hover {
+        cursor: pointer;
+    }
+
+@media (max-width: 767px) { 
+   .ct_wrap{
+      display: block;
+      width:100%;
+   } 
+   .ct_col_6, .ct_col_7, .ct_col_5, .ct_col_4{
+      width:100%;
+      padding: 10px
+   } 
+   .ct_wrap.mobile-reverse{
+      display:flex;
+      width:100%; 
+      flex-wrap:wrap; 
+      flex-direction:column-reverse;
+   }
+} 
+@media (min-width: 768px) { 
+   .ct_wrap{
+     display: flex;
+      width:100%;
+   } 
+   .ct_col_6{
+      width:50%;
+      padding:0 10px; 
+   } 
+   .ct_col_4{
+      width:33.3%;
+      padding:0 10px; 
+   } 
+   .ct_col_4_np{
+      width:33.3%;
+      padding:0px; 
+   } 
+   .ct_col_5{
+      width:41%;
+      padding:0 10px; 
+   } 
+   .ct_col_7{
+      width:59%;
+      padding:0 10px; 
+   } 
+}
+
+.border-black-1 tr,
+.border-black-1 th,
+.border-black-1 td {
+    border: 1px solid black;
+}
+
+<!--td {border: 1px solid #ccc;}br {mso-data-placement:same-cell;}-->

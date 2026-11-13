@@ -1,14 +1,35 @@
+# Dependencies and generated build files
 node_modules/
-.next/
-.local/
-.env
-.env.local
-media/*
-!media/.gitkeep
+.pnpm-store/
+/.next/
+/out/
+/dist/
+/next-env.d.ts
 *.tsbuildinfo
+
+# Local configuration, databases, backups and uploaded media
+.env
+.env.*
+!.env.example
+!.env.*.example
+/.local/
+/media/*
+!/media/.gitkeep
+/deploy/certs/
+
+# Captures, reports and temporary files (public/reference assets are source files)
+/artifacts/
+/coverage/
+/test-results/
+/playwright-report/
+/blob-report/
+.eslintcache
 *.log
-coverage/
-test-results/
-.env.production
-deploy/certs/
-artifacts/
+*.tmp
+*.temp
+*.bak
+
+# Operating-system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

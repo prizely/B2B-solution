@@ -9,7 +9,7 @@ mkdir -p "$target"
 # Pause app writes so the database and media archive represent the same content.
 docker compose stop app worker
 trap 'docker compose start app worker >/dev/null' EXIT
-docker compose exec -T db pg_dump -U b2b_app -d b2b_solution -Fc > "$target/database.dump"
+docker compose exec -T db pg_dump -U b2b_app -d B2B -Fc > "$target/database.dump"
 docker compose run --rm --no-deps --entrypoint tar app -czf - -C /data media > "$target/media.tar.gz"
 docker compose start app worker
 trap - EXIT

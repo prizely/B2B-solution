@@ -1,0 +1,259 @@
+.introductionBox {
+    margin-bottom: 60px;
+}
+
+@media (max-width: 767px) {
+    .introductionBox {
+        margin-bottom: 50px;
+    }
+}
+
+.introductionBox .wrap {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+}
+
+@media (max-width: 767px) {
+    .introductionBox .wrap {
+        -webkit-box-orient: vertical;
+        -webkit-box-direction: normal;
+        -ms-flex-direction: inherit;
+        flex-direction: column;
+    }
+    .bottomTextBox {
+        padding-top: 30px;
+        padding-right: 30px;
+        padding-left: 30px;
+    }
+}
+
+.introductionBox .right {
+    width: 40%;
+}
+
+@media (max-width: 767px) {
+    .introductionBox .right {
+        width: 100%;
+    }
+}
+
+@media (min-width: 768px) {
+    .introductionBox .right .sectionTitle {
+        display: none;
+    }
+}
+
+.introductionBox .left {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-orient: vertical;
+    -webkit-box-direction: normal;
+    -ms-flex-direction: column;
+    flex-direction: column;
+    -webkit-box-pack: center;
+    -ms-flex-pack: center;
+    justify-content: center;
+    width: 60%;
+    padding-right: 15%;
+    text-align: center;
+    line-height: 1.6;
+}
+
+@media (max-width: 767px) {
+    .introductionBox .left {
+        width: 100%;
+        padding-right: 0;
+        padding-bottom: 20px;
+    }
+}
+
+
+/*
+    @media (max-width: 768px) {
+      .introductionBox .left .sectionTitle {
+        display: none; } }*/
+
+.introductionBox .pic {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: start;
+    -ms-flex-align: start;
+    align-items: flex-start;
+    -webkit-box-pack: center;
+    -ms-flex-pack: center;
+    justify-content: center;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.introductionBox .pic img {
+    display: block;
+    max-width: 100%;
+}
+
+.tabContent .topBox {
+    padding-top: 60px;
+    padding-bottom: 60px;
+    margin-bottom: 50px;
+    background-color: #e1f5f8;
+}
+
+@media (max-width: 1123px) {
+    .offeringBox .sectionTitle {
+        display: block;
+        font-size: 18px !important;
+        font-family: 'Noto Sans TC', sans-serif;
+        font-weight: 400;
+        text-align: center;
+    }
+}
+
+@media (min-width: 1124px) {
+    .offeringBox .sectionTitle {
+        display: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .tabContent .topBox {
+        padding-top: 50px;
+        padding-bottom: 50px;
+        margin-bottom: 30px;
+    }
+}
+
+.bottomTextBox {
+    /*padding-top: 50px;*/
+    padding-bottom: 50px;
+}
+
+.bottomTextBox .box {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-pack: center;
+    -ms-flex-pack: center;
+    justify-content: center;
+    padding-top: 20px;
+}
+
+.introductionStemBox {
+    margin-bottom: 50px;
+}
+
+@media (max-width: 767px) {
+    .introductionStemBox {
+        margin-bottom: 0px;
+    }
+}
+
+.introductionStemBox .wrap {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+}
+
+@media (max-width: 767px) {
+    .introductionStemBox .wrap {
+        -webkit-box-orient: vertical;
+        -webkit-box-direction: normal;
+        -ms-flex-direction: column;
+        flex-direction: column;
+    }
+}
+
+.introductionStemBox .right {
+    width: 50%;
+    padding-left: 5%;
+    /*padding-top: 20px;*/
+}
+
+.introductionStemBox .left {
+    padding-top: 20px;
+}
+
+@media (max-width: 767px) {
+    .introductionStemBox .right {
+        width: 100%;
+        padding-left: 0;
+    }
+    .introductionBox .left .pic {
+        margin-bottom: 15px;
+    }
+}
+
+
+/*@media (max-width: 767px) {
+      .introductionStemBox .right .sectionTitle {
+        display: none; } }*/
+
+.introductionStemBox .left {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-orient: vertical;
+    -webkit-box-direction: normal;
+    -ms-flex-direction: column;
+    flex-direction: column;
+    width: 50%;
+    text-align: center;
+    line-height: 1.6;
+}
+
+@media (max-width: 767px) {
+    .introductionStemBox .left {
+        width: 100%;
+    }
+}
+
+
+/*@media (min-width: 768px) {
+      .introductionStemBox .left .sectionTitle {
+        display: none; } }*/
+
+.introductionStemBox .pic {
+    width: 100%;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.introductionStemBox .pic img {
+    display: block;
+    max-width: 100%;
+    border-radius: 20px;
+}
+
+
+/*
+@media (min-width: 768px) {
+    .textEditor {
+        height: 230px;
+        overflow: hidden;
+    }
+}
+*/
+
+@media (max-width: 767px) {
+    .introductionStemBox .pic img {
+        width: 100%;
+        margin-bottom: 15px;
+    }
+}
+
+.sectionOfferingBox .cardList {
+    -webkit-box-align: start;
+    -ms-flex-align: start;
+    align-items: flex-start;
+}
+
+.sectionOfferingBox .cardList .pic img {
+    display: block;
+    width: 100%;
+}
+
+.tabContentBox .cardList .pic {
+    border-radius: 0;
+}

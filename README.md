@@ -1,10 +1,10 @@
 # Education / STEM website
 
-Next.js 16 + Payload 3 + PostgreSQL 18. Bilingual Traditional Chinese/English website with an ivory/teal design, blank media slots, CMS publishing and durable inquiry notifications.
+Next.js 16 + Payload 3 + PostgreSQL 18. Bilingual Traditional Chinese/English website using the captured Trumptech design, CMS publishing and durable inquiry notifications.
 
 ## Local development
 
-Requires Node **24.22.1+**, pnpm 10 and PostgreSQL 18. A compatible project-local Node binary is included as a development dependency; the system Node installation is unchanged.
+Requires Node **24.22.1+**, pnpm **12.18.0** (pinned in package.json) and PostgreSQL 18. A compatible project-local Node binary is included as a development dependency; the system Node installation is unchanged.
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -14,7 +14,9 @@ pnpm seed
 pnpm dev
 ```
 
-`db:local` uses the installed PostgreSQL binaries at `C:\Program Files\PostgreSQL\18\bin`. It creates an isolated cluster in `.local/postgres`, bound only to `127.0.0.1:55432`, a `b2b_solution` database and a dedicated `b2b_app` login. It does not change the existing PostgreSQL service on 5432. For an existing database, copy `.env.example` to `.env.local` and provide your own connection instead.
+`db:local` uses the installed PostgreSQL binaries at `C:\Program Files\PostgreSQL\18\bin`. It starts the isolated cluster in `.local/postgres`, bound only to `127.0.0.1:55432`, and honors the exact database and login names in `DATABASE_URL`. New local setups default to database **`B2B`** and login `b2b_app`. It does not change the existing PostgreSQL service on 5432. For an existing database, copy `.env.example` to `.env.local` and provide your own connection instead. When registering this project in pgAdmin, use host `127.0.0.1`, port `55432`, maintenance database `B2B`, username `b2b_app`, and the password from `.env.local`. A database displayed under a server on port 5432 belongs to a separate PostgreSQL instance.
+
+Dependency build approvals are recorded in `pnpm-workspace.yaml` using `allowBuilds` for esbuild, node and sharp. If a previous install stopped with `ERR_PNPM_IGNORED_BUILDS`, run `pnpm install --frozen-lockfile` again, followed by `pnpm rebuild esbuild node sharp` if those packages were already linked without their install steps. The optional agent skills shipped by dotenv are not required to run the website and are explicitly disabled.
 
 The local helper writes random credentials to **`.env.local`**, which is ignored by Git. The initial CMS login is `ADMIN_EMAIL` / `ADMIN_PASSWORD` in that file. Do not use the development credentials or local database owner password on the VPS.
 
@@ -27,7 +29,11 @@ Sample content is seeded as **drafts**. In this prepared local instance, samples
 
 ## Edit and publish
 
-In `/admin`, edit website settings, pages, solutions, categories, news, events, careers and milestones. Switch locale to supply both languages. Save drafts, preview, then publish; both language titles are required. Page sections support hero, alternating image/text, statistics, partners, team and FAQs, with visibility and sorting controls. Images remain empty until selected or uploaded. Media accepts JPEG, PNG and WebP up to 10MB; uploaded media is public, so do not upload private documents.
+`pnpm dev` starts both the frontend and the Payload backend in one process. In `/admin`, the current website is managed through **Pages** and the single **Site settings** record. Switch locale to edit each language, save a draft, preview, then publish; both language titles are required.
+
+For imported pages, use **Visible page content** to edit text, image URLs/alternative text and link destinations. The entries preserve the captured layout and formatting; desktop and mobile copies can have separate entries. The page name controls the browser title, while headings on the page are edited under Visible page content. Page URLs are reserved when created and cannot be changed afterward, so existing links stay valid. Duplicate URLs and additional Site settings records are rejected by both the CMS and database.
+
+In Site settings, use **Header, footer and contact links** for shared text, images and destinations; brand, logo and copyright retain their own fields. The **Legacy templates** collections and hidden legacy settings belong to the earlier mockup and do not control the imported website. See [REFERENCE-DESIGN.md](REFERENCE-DESIGN.md) for developer-level layout changes. Media accepts JPEG, PNG and WebP up to 10MB; uploaded media is public, so do not upload private documents.
 
 The preview endpoint requires a CMS session and enables draft mode. Public content reads enforce the same published-only access rules as REST. Pages render dynamically, so publishing or unpublishing appears on the next page load without a stale content cache. Click **Exit preview / 結束預覽** to return to the public version. Draft preview metadata uses the same authenticated content as the page.
 
@@ -45,7 +51,7 @@ Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `NOTIFICATI
 pnpm worker
 ```
 
-SMTP credentials are not required for browsing or storing inquiries. Until configured and the worker is running, notifications remain pending; no real delivery is claimed. Failed notification jobs retry up to three times. The CMS shows their status; check **retryNotification** and save to queue another attempt. Emails contain a short organisation summary and a CMS link rather than the private message body. SMTP delivery is at-least-once: an interruption immediately after SMTP acceptance can produce a duplicate notification.
+SMTP credentials are not required for browsing or storing inquiries. The dashboard warns when email delivery is unconfigured; password-reset emails also require SMTP. Without a running worker, notifications remain pending. A worker with missing SMTP settings records a delivery failure; no real delivery is claimed. The CMS shows **pending**, **retrying**, **sent** or **failed**, plus the most recent safe error message. A failed job retries up to three times after its initial attempt. After all four attempts fail, check **Retry failed email** and save to queue one new attempt cycle. Concurrent retry saves cannot enqueue duplicate cycles, and a sent inquiry cannot be resent through that checkbox. Emails contain a short organisation summary and a CMS link rather than the private message body. SMTP delivery is at-least-once: an interruption immediately after SMTP acceptance can produce a duplicate notification.
 
 ## Validation
 
@@ -54,13 +60,16 @@ pnpm typecheck
 pnpm lint
 pnpm test
 pnpm exec tsx scripts/verify-integration.ts
+pnpm exec tsx scripts/verify-dashboard.ts
 pnpm exec tsx scripts/verify-http.ts
 pnpm build
 ```
 
-The integration verifier refuses production or non-loopback databases. It creates temporary records, an isolated notification queue and a local-only SMTP receiver, verifies bilingual publishing, draft/private access, idempotency, delivery, failed delivery, atomic rollback and media upload, then removes its own fixtures. The HTTP verifier requires the prepared local sample content and a running server; it checks both languages, main/detail routes, metadata, CMS login, robots, sitemap, health and private API access. CLI tools terminate after awaited work because the installed Postgres adapter retains a monitoring connection.
+The integration and dashboard verifiers refuse production or non-loopback databases and remove their own fixtures. Integration uses an isolated notification queue and local-only SMTP receiver to verify publishing, access, idempotency, retry status, concurrent retries, transaction rollback and media upload. The dashboard verifier checks structured bilingual edits, publishing/version restore, immutable and unique URLs, and singleton settings protections without changing the real settings. The HTTP verifier requires the prepared local sample content and a running server; it checks both languages, main/detail routes, metadata, CMS login, robots, sitemap, health and private API access. CLI tools terminate after awaited work because the installed Postgres adapter retains a monitoring connection.
 
 ## Main code
+
+The published frontend now uses the Trumptech reference design. See [REFERENCE-DESIGN.md](REFERENCE-DESIGN.md) for its editable files, CMS fields, capture/import commands and backup location.
 
 - `src/components/Site.tsx`: public layouts and interactions; `src/app/(frontend)/styles.css`: visual system and responsive layout.
 - `src/content/model.ts`, `fixtures.ts`, `server.ts`: shared view model, bilingual sample content and CMS adapter.
@@ -80,6 +89,6 @@ Deployment configuration is prepared but **has not been run on the company VPS**
 6. For migration from this local review instance, freeze content editing and export content with `pg_dump -Fc`; use matching PostgreSQL 18 `pg_restore` in the target. Copy the contents of local `media/` to the `media_data` volume. Exclude local/test inquiries and their jobs; use a new production administrator and secret. Review sample drafts before publication.
 7. Set `BACKUP_DIR` to an absolute directory outside the app and `BACKUP_REMOTE` to a company SSH destination. Schedule `deploy/backup.sh` daily. It pauses writes briefly, backs up DB and media, sends a second copy off-host, and retains 14 days locally. Configure matching remote retention with the company backup service.
 
-For restore, stop app/worker, restore `database.dump` into a clean database with `pg_restore --no-owner --no-acl -U b2b_app -d b2b_solution`, extract `media.tar.gz` into `/data`, then restart and check content, login and media. Perform this first in a disposable restore environment. Keep the previous release image and pre-migration backup; do not assume every schema change can be rolled back without restoring data.
+For restore, stop app/worker, restore `database.dump` into a clean database with `pg_restore --no-owner --no-acl -U b2b_app -d B2B`, extract `media.tar.gz` into `/data`, then restart and check content, login and media. Perform this first in a disposable restore environment. Keep the previous release image and pre-migration backup; do not assume every schema change can be rolled back without restoring data.
 
 TLS renewal, the remote backup destination, production SMTP and VPS access are company-provided deployment inputs. No remote site, paid service or cloud database was created.

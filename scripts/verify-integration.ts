@@ -4,17 +4,24 @@ import net from "node:net";
 import sharp from "sharp";
 import { closePayload } from "./close-payload";
 loadEnv({ path: ".env.local", quiet: true });
+const localDatabase = (() => {
+  try {
+    const url = new URL(process.env.DATABASE_URL || "");
+    return ["postgres:", "postgresql:"].includes(url.protocol) &&
+      ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
+  } catch { return false; }
+})();
 if (
   process.env.NODE_ENV === "production" ||
-  !/^postgres(?:ql)?:\/\/[^/]+@(127\.0\.0\.1|localhost):/.test(
-    process.env.DATABASE_URL || "",
-  )
+  !localDatabase
 )
   throw new Error(
     "Integration verification requires the isolated local development database.",
   );
 const received: string[] = [];
+let rejectDelivery = false, rejectedDeliveries = 0;
 const smtp = net.createServer((socket) => {
+  socket.on("error", () => {});
   socket.write("220 localhost test SMTP\r\n");
   let pending = "",
     inData = false,
@@ -27,10 +34,11 @@ const smtp = net.createServer((socket) => {
       pending = pending.slice(end + 2);
       if (inData) {
         if (line === ".") {
-          received.push(message);
+          if (rejectDelivery) rejectedDeliveries++;
+          else received.push(message);
           message = "";
           inData = false;
-          socket.write("250 accepted\r\n");
+          socket.write(rejectDelivery ? "550 Intentional verification failure\r\n" : "250 accepted\r\n");
         } else message += line + "\n";
       } else if (/^EHLO|^HELO/i.test(line)) socket.write("250 localhost\r\n");
       else if (/^DATA/i.test(line)) {
@@ -50,6 +58,7 @@ process.env.NOTIFICATION_EMAIL = "admin@local.invalid";
 delete process.env.SMTP_USER;
 delete process.env.SMTP_PASS;
 process.env.TEMPLATE_MODE = "false";
+process.env.PAYLOAD_DB_PUSH = "false";
 const { getPayload } = await import("payload"),
   { default: config } = await import("../src/payload.config"),
   { POST } = await import("../src/app/(frontend)/api/contact/route");
@@ -63,9 +72,17 @@ const payload = await getPayload({ config }),
 // Isolate this verifier from notification jobs created by another local session.
 const queueName = `integration-${tag}`;
 const originalQueue = payload.jobs.queue.bind(payload.jobs);
-payload.jobs.queue = ((options) =>
+const isolatedQueue = ((options) =>
   originalQueue({ ...options, queue: queueName })) as typeof payload.jobs.queue;
+payload.jobs.queue = isolatedQueue;
 let draftId: number | undefined, mediaId: number | undefined;
+const ownJobs = () => payload.find({
+  collection: "payload-jobs", where: { queue: { equals: queueName } },
+  limit: 100, overrideAccess: true,
+});
+const inquiryByID = (id: number) => payload.findByID({
+  collection: "inquiries", id, overrideAccess: true,
+});
 const submit = (extra: Record<string, unknown> = {}, origin = base) =>
   POST(
     new Request(`${base}/api/contact`, {
@@ -185,34 +202,97 @@ try {
   console.log(
     "PASS: inquiry storage, private access, idempotency, queue and local SMTP delivery",
   );
-  await new Promise<void>((resolve) => smtp.close(() => resolve()));
+  rejectDelivery = true;
   const second = crypto.randomUUID();
   assert.equal((await submit({ submissionId: second })).status, 201);
-  await payload.jobs.run({ limit: 10, queue: queueName });
-  const failed = (
+  const retryInquiry = (
     await payload.find({
       collection: "inquiries",
       where: { submissionId: { equals: second } },
       overrideAccess: true,
     })
   ).docs[0];
-  assert.equal(failed.notificationStatus, "failed");
-  assert.ok(failed.message);
+  const failedJob = (await ownJobs()).docs.find(job =>
+    String((job.input as { inquiryId?: string })?.inquiryId) === String(retryInquiry.id));
+  assert.ok(failedJob);
+  // runByID intentionally bypasses the backoff clock only for our isolated job.
+  // The task and Payload retry bookkeeping still run normally on every attempt.
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    await payload.jobs.runByID({ id: failedJob.id, silent: true });
+    const current = await inquiryByID(retryInquiry.id);
+    assert.equal(current.notificationStatus, attempt === 4 ? "failed" : "retrying");
+    assert.equal(current.retryNotification, false);
+    assert.ok(current.notificationError?.includes("Email delivery failed"));
+    assert.equal(current.message, "Private inquiry test body");
+  }
+  assert.equal(rejectedDeliveries, 4);
+  const exhaustedJob = await payload.findByID({
+    collection: "payload-jobs", id: failedJob.id, overrideAccess: true,
+  });
+  assert.equal(exhaustedJob.totalTried, 4);
+  assert.equal(exhaustedJob.hasError, true);
   console.log(
-    "PASS: SMTP failure keeps inquiry and records notification failure",
+    "PASS: SMTP failures remain retrying until all four attempts are exhausted",
   );
+  await payload.update({ collection: "inquiries", id: retryInquiry.id,
+    data: { notes: "Saved before retry", status: "in-progress" }, overrideAccess: true });
+  const jobsBeforeRetry = (await ownJobs()).totalDocs;
+  payload.jobs.queue = (async () => { throw new Error("Intentional retry queue failure"); }) as typeof payload.jobs.queue;
+  try {
+    await assert.rejects(payload.update({ collection: "inquiries", id: retryInquiry.id,
+      data: { retryNotification: true, notes: "Must roll back" }, overrideAccess: true }),
+    /Intentional retry queue failure/);
+  } finally { payload.jobs.queue = isolatedQueue; }
+  const afterRollback = await inquiryByID(retryInquiry.id);
+  assert.equal(afterRollback.notificationStatus, "failed");
+  assert.equal(afterRollback.notes, "Saved before retry");
+  assert.equal(afterRollback.status, "in-progress");
+  assert.equal((await ownJobs()).totalDocs, jobsBeforeRetry);
+  await Promise.all([1, 2].map(() => payload.update({ collection: "inquiries", id: retryInquiry.id,
+    data: { retryNotification: true, notes: "Retried by administrator" }, overrideAccess: true })));
+  const pending = await inquiryByID(retryInquiry.id);
+  assert.equal(pending.notificationStatus, "pending");
+  assert.equal(pending.notificationError, null);
+  assert.equal(pending.retryNotification, false);
+  assert.equal(pending.notes, "Retried by administrator");
+  assert.equal(pending.status, "in-progress");
+  assert.equal((await ownJobs()).totalDocs, jobsBeforeRetry + 1);
+  await payload.update({ collection: "inquiries", id: retryInquiry.id,
+    data: { retryNotification: true, notes: "Notes saved while pending" }, overrideAccess: true });
+  assert.equal((await ownJobs()).totalDocs, jobsBeforeRetry + 1);
+  assert.equal((await inquiryByID(retryInquiry.id)).retryNotification, false);
+  rejectDelivery = false;
+  await payload.jobs.run({ limit: 10, queue: queueName, silent: true });
+  const delivered = await inquiryByID(retryInquiry.id);
+  assert.equal(delivered.notificationStatus, "sent");
+  assert.equal(delivered.notificationError, null);
+  assert.equal(delivered.notes, "Notes saved while pending");
+  assert.equal(received.length, 2);
+  const jobsBeforeSentRetry = (await ownJobs()).totalDocs;
+  await payload.update({ collection: "inquiries", id: retryInquiry.id,
+    data: { retryNotification: true, notes: "Notes saved after delivery" }, overrideAccess: true });
+  assert.equal((await ownJobs()).totalDocs, jobsBeforeSentRetry);
+  assert.equal((await inquiryByID(retryInquiry.id)).retryNotification, false);
+  // A legacy queued job for an already delivered inquiry must also be harmless.
+  const staleJob = await payload.jobs.queue({ task: "notify-inquiry", input: { inquiryId: String(retryInquiry.id) } });
+  await payload.jobs.runByID({ id: staleJob.id, silent: true });
+  assert.equal(received.length, 2);
+  assert.equal((await inquiryByID(retryInquiry.id)).notes, "Notes saved after delivery");
+  console.log("PASS: failed retry is atomic, queues once, preserves notes, and sent retries never resend");
   const hooks = payload.collections.inquiries.config.hooks.afterChange;
   hooks.push(async ({ doc }) => {
     if (doc.name === "ROLLBACK-TEST")
       throw new Error("Intentional transactional failure");
     return doc;
   });
-  const rollback = crypto.randomUUID();
-  assert.equal(
-    (await submit({ submissionId: rollback, name: "ROLLBACK-TEST" })).status,
-    503,
-  );
-  hooks.pop();
+  const rollback = crypto.randomUUID(), jobsBeforeRollback = (await ownJobs()).totalDocs;
+  try {
+    assert.equal(
+      (await submit({ submissionId: rollback, name: "ROLLBACK-TEST" })).status,
+      503,
+    );
+  } finally { hooks.pop(); }
+  assert.equal((await ownJobs()).totalDocs, jobsBeforeRollback);
   assert.equal(
     (
       await payload.count({
@@ -245,6 +325,7 @@ try {
   assert.ok(image.width === 8);
   console.log("PASS: image upload and persisted media metadata");
 } finally {
+  payload.jobs.queue = originalQueue;
   if (smtp.listening)
     await new Promise<void>((resolve) => smtp.close(() => resolve()));
   const inquiries = await payload.find({
@@ -253,15 +334,9 @@ try {
     limit: 100,
     overrideAccess: true,
   });
-  const ids = inquiries.docs.map((d) => String(d.id));
-  const jobs = await payload.find({
-    collection: "payload-jobs",
-    limit: 1000,
-    overrideAccess: true,
-  });
+  const jobs = await ownJobs();
   for (const job of jobs.docs)
-    if (ids.includes(String((job.input as { inquiryId?: string })?.inquiryId)))
-      await payload.delete({
+    await payload.delete({
         collection: "payload-jobs",
         id: job.id,
         overrideAccess: true,
