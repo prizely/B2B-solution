@@ -4,7 +4,7 @@ import {parseHTML} from 'linkedom'
 import {ValidationError, type CollectionBeforeValidateHook} from 'payload'
 import {preparePageContent, prepareReferencePage, prepareReferenceSettings, prepareSharedContent} from '../src/cms/reference-content'
 import {applyReferenceEditor, validateReferenceEditor, type ReferenceEditorValue} from '../src/content/reference/editing'
-import snapshot from '../src/content/reference/pages.json'
+import {defaults} from '../src/content/fixtures'
 
 type Document = Record<string, unknown>
 type Section = {id: string; eyebrow?: string; body: string; items: unknown[]}
@@ -17,11 +17,11 @@ const page = () => ({
   ],
 })
 const settings = () => ({
-  id: 3, brand: 'Trumptech', logoUrl: '/brand.webp', logoAlt: 'Our brand', copyright: 'Updated copyright', background: '#FFFFFF', primary: '#6ACDDE',
+  id: 3, brand: 'Example Studio', logoUrl: '/brand.webp', logoAlt: 'Our brand', copyright: 'Updated copyright', background: '#FFFFFF', primary: '#6ACDDE',
   ui: {
     referenceMode: 'true', submit: 'Send inquiry', consentError: 'Please consent', hiddenVisitorLabel: 'Preserve this label',
     referenceHeader: '<header class="original"><style>.logo{color:#6ACDDE}</style><div class="logo"><a href="/zh-Hant"><img class="logo-image" src="/old.png" alt="Old logo" title="Old brand"></a></div><nav><a href="/en/contact"><span>Contact</span> us</a></nav><a class="lang-social" href="/zh-Hant">繁</a></header>',
-    referenceFooter: '<footer><div class="left tt-p"><a href="/en/contact"><strong>Contact Us</strong></a><a href="/en/privacy">Privacy Policy</a> Trumptech Digital Education Services Ltd. © All rights reserved 2026 </div><div class="right"><img src="/badge.png" alt="Award" title="Award badge"></div></footer>',
+    referenceFooter: '<footer><div class="left tt-p"><a href="/en/contact"><strong>Contact Us</strong></a><a href="/en/privacy">Privacy Policy</a> Example Studio © All rights reserved 2026 </div><div class="right"><img src="/badge.png" alt="Award" title="Award badge"></div></footer>',
     referenceWidgets: '<div class="footer-widget"><a href="https://example.org/contact"><img src="/whatsapp.png" alt="WhatsApp" title="Contact us"></a></div>',
   },
 })
@@ -204,18 +204,16 @@ test('ordinary pages and settings pass through unchanged', () => {
   assert.deepEqual(settingsHook({brand: 'New brand'}, ordinarySettings), {brand: 'New brand'})
 })
 
-test('captured layouts prepare and round trip without losing imported values', () => {
-  for (const captured of snapshot.pages) {
-    const imported = {slug: captured.slug, sections: [{id: 'imported', eyebrow: 'trumptech-reference', body: captured.html, items: captured.styles.map(href => ({href}))}]}
-    const prepared = preparePageContent(imported, captured.locale)
-    assert.equal(validateReferenceEditor(content(prepared), joinedPage(prepared)), true, `${captured.locale}/${captured.slug}`)
-    assert.deepEqual(preparePageContent(prepared, captured.locale), prepared)
-    if (captured.slug === 'home') {
-      const shared = prepareSharedContent({ui: {referenceMode: 'true', referenceHeader: captured.header, referenceFooter: captured.footer, referenceWidgets: captured.widgets, submit: 'Retained visitor label'}}, captured.locale)
-      assert.equal(validateReferenceEditor(content(shared), joinedShared(shared)), true)
-      assert.deepEqual(prepareSharedContent(shared, captured.locale), shared)
-      assert.equal(ui(shared).submit, 'Retained visitor label')
-      assert.match(ui(shared).referenceFooter, /\{\{copyright\}\}/)
+test('all starter pages and shared settings preserve editable values across saves', () => {
+  for (const locale of ['en', 'zh-Hant'] as const) {
+    const site = defaults[locale]
+    for (const page of site.pages) {
+      const prepared = preparePageContent({...page}, locale)
+      assert.equal(validateReferenceEditor(content(prepared), joinedPage(prepared)), true, page.slug)
+      assert.deepEqual(preparePageContent(prepared, locale), prepared)
     }
+    const shared = prepareSharedContent({...site.settings}, locale)
+    assert.equal(validateReferenceEditor(content(shared), joinedShared(shared)), true)
+    assert.deepEqual(prepareSharedContent(shared, locale), shared)
   }
 })

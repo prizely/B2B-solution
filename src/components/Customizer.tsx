@@ -12,10 +12,12 @@ function newIds(value:Value):Value{if(Array.isArray(value))return value.map(newI
 function blankItem(key:string):Value {
   if(key==='related')return ''
   if(key==='sections')return {id:crypto.randomUUID(),kind:'split',title:'',body:'',imageUrl:'',imageAlt:'',ctaLabel:'',ctaHref:'',visible:true,reverse:false,items:[]}
-  if(['solutions','events','news','careers','milestones','pages','categories'].includes(key)){
-    const sample=(defaults['zh-Hant'][key as keyof typeof defaults['zh-Hant']] as unknown as Value[])[0]
-    return {...newIds(structuredClone(sample)) as object,title:'',slug:`new-${crypto.randomUUID().slice(0,8)}`} as Value
-  }
+  const record = {id:crypto.randomUUID(),title:'',slug:`new-${crypto.randomUUID().slice(0,8)}`}
+  if(key==='categories')return record
+  if(key==='pages')return {...record,description:'',sections:[]}
+  if(['solutions','events','news','careers','milestones'].includes(key))return {...record,
+    excerpt:'',body:'',category:'',date:'',school:'',year:'',imageUrl:'',imageAlt:'',
+    gallery:[],features:[],related:[],applyEmail:'',visible:true}
   return {id:crypto.randomUUID(),title:'',body:'',value:'',href:'',imageUrl:'',imageAlt:'',visible:true}
 }
 function validate(value:Value,key=''):string|undefined {if(typeof value==='string'){if(/(href|mapUrl)$/i.test(key)&&!validHref(value))return `${labels[key]||key}: 請使用站內路徑或有效連結`;if(/(imageUrl|logoUrl)$/i.test(key)&&value&&!mediaUrl(value))return `${labels[key]||key}: 請使用 http(s) 網址或 / 開頭的路徑`;if(['background','primary'].includes(key)&&!/^#[0-9a-f]{6}$/i.test(value))return '顏色格式須為 #RRGGBB';if(key==='slug'&&!/^[a-z0-9-]+$/.test(value))return '網址名稱只可包含小寫英文字母、數字及連字號'}if(value&&typeof value==='object'){for(const [k,v] of Object.entries(value)){const error=validate(v,Array.isArray(value)?key:k);if(error)return error}}return undefined}

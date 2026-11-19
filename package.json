@@ -19,6 +19,7 @@
     "migrate": "payload migrate",
     "migrate:create": "payload migrate:create",
     "seed": "tsx scripts/seed.ts",
+    "template:convert": "tsx scripts/convert-template.ts",
     "worker": "tsx scripts/worker.ts",
     "db:local": "powershell -ExecutionPolicy Bypass -File scripts/local-db.ps1"
   },

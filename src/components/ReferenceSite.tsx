@@ -44,7 +44,7 @@ export function ReferenceSite({page,settings,locale,demo,preview}:{page:ContentP
     {styles.map(href=><link key={href} rel="stylesheet" href={href}/>)}
     <link rel="stylesheet" href="/reference/integration.css"/>
     {preview&&<div className="preview-banner"><span>{settings.ui.preview}</span><a href={`/api/preview/exit?locale=${locale}&path=${encodeURIComponent(referencePath(page))}`}>{settings.ui.exitPreview}</a></div>}
-    <div ref={root} className={`reference-site js ${failed?'reference-fallback':''}`} dangerouslySetInnerHTML={{__html:markup}}/>
+    <div ref={root} className={`reference-site js ${settings.ui.referenceHeader?.includes('starter-header')?'starter-site':''} ${failed?'reference-fallback':''}`} dangerouslySetInnerHTML={{__html:markup}}/>
     {forms.map((target,i)=>createPortal(<ContactForm ui={settings.ui} locale={locale} demo={demo} source={`/${locale}/${page.slug==='home'?'':page.slug.replaceAll('--','/')}`} privacyHref={`/${locale}/privacy`}/>,target,`${page.id}-${i}`))}
   </>
 }

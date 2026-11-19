@@ -1,10 +1,24 @@
 # Education / STEM website
 
-Next.js 16 + Payload 3 + PostgreSQL 18. Bilingual Traditional Chinese/English website using the captured Trumptech design, CMS publishing and durable inquiry notifications.
+A blank Traditional Chinese and English website template built with Next.js 16, Payload 3 and PostgreSQL 18. Add your brand, photos and page text in the dashboard. The starter includes editable page layouts, event publishing and enquiry forms.
 
 See the [changelog](CHANGELOG.md) for project updates by date.
 
-## Local development
+## Windows quick start
+
+Open PowerShell in the project folder and run the commands below. The installer checks for Node, pnpm and PostgreSQL 18, then installs the locked packages shared by the website and dashboard. The same launcher works from a new terminal when it uses project-local tools.
+
+```powershell
+.\install-dependencies.bat install
+.\install-dependencies.bat run db:local
+.\install-dependencies.bat run migrate
+.\install-dependencies.bat run seed
+.\install-dependencies.bat run dev
+```
+
+Open [the website](http://127.0.0.1:3000/en) or [the dashboard](http://127.0.0.1:3000/admin). On later starts run `db:local` and `dev`. Run `.\install-dependencies.bat check` to inspect the installed tools.
+
+## Manual local development
 
 Requires Node **24.22.1+**, pnpm **12.18.0** (pinned in package.json) and PostgreSQL 18. A compatible project-local Node binary is included as a development dependency; the system Node installation is unchanged.
 
@@ -27,7 +41,9 @@ The local helper writes random credentials to **`.env.local`**, which is ignored
 - Local template editor: http://127.0.0.1:3000/customize
 - Database health: `/api/health`
 
-Sample content is seeded as **drafts**. In this prepared local instance, samples have been explicitly published for review and `TEMPLATE_MODE=false`, so public pages use PostgreSQL. To publish untouched samples in another development database, run `pnpm seed --publish-demo`; this flag is disabled in production. The seed never replaces existing content. Replace/review sample brand details, dates, claims and privacy text before a public launch.
+On a new database, the seed creates the administrator and the bilingual starter pages. New pages and shared settings are published by default. Existing records are preserved. Set `TEMPLATE_MODE=false` to see published dashboard edits on the website.
+
+For an existing local installation with the original examples, run `.\install-dependencies.bat run template:convert` to see which records still match the samples. Add `--apply` to back up the database into `.local/backups` and convert the matching records. This command checks both published and draft content. Use it once when upgrading an older local site.
 
 ## Edit and publish
 
@@ -35,9 +51,9 @@ Sample content is seeded as **drafts**. In this prepared local instance, samples
 
 To create an event, select **New Event** on the dashboard. Choose the event date and upload or select a cover photo. Enter the title, introduction, details and photo description in one language, then **Save Draft** before switching to the other language. Save that translation and select **Live Preview → Mobile** to review the event in either language. **Publish changes** adds the event to both public Events listings. Later draft edits stay private until you publish them.
 
-For imported pages, use **Visible page content** to edit text, image URLs/alternative text and link destinations. The entries preserve the captured layout and formatting; desktop and mobile copies can have separate entries. The page name controls the browser title, while headings on the page are edited under Visible page content. Page URLs are reserved when created and cannot be changed afterward, so existing links stay valid. Duplicate URLs and additional Site settings records are rejected by both the CMS and database.
+Under **Pages → Visible page content**, edit the text, links, photo URLs and alternative text. You can upload a photo to **Media** and paste its URL into a blank image slot. Save each translation before switching languages. The page name controls the browser title, and the visible heading has its own field.
 
-In Site settings, use **Header, footer and contact links** for shared text, images and destinations; brand, logo and copyright retain their own fields. The **Legacy templates** collections and hidden legacy settings belong to the earlier mockup and do not control the imported website. See [REFERENCE-DESIGN.md](REFERENCE-DESIGN.md) for developer-level layout changes. Media accepts JPEG, PNG and WebP up to 10MB; uploaded media is public, so do not upload private documents.
+Under **Site settings**, set your brand, logo and copyright. Use **Header, footer and contact links** for shared navigation. Media accepts JPEG, PNG and WebP up to 10 MB. See the [template layout guide](REFERENCE-DESIGN.md) for the editable layouts.
 
 The preview endpoint requires a CMS session and enables draft mode. Public content reads enforce the same published-only access rules as REST. Pages render dynamically, so publishing or unpublishing appears on the next page load without a stale content cache. Click **Exit preview / 結束預覽** to return to the public version. Draft preview metadata uses the same authenticated content as the page.
 
@@ -74,7 +90,7 @@ The integration and dashboard verifiers refuse production or non-loopback databa
 
 ## Main code
 
-The published frontend now uses the Trumptech reference design. See [REFERENCE-DESIGN.md](REFERENCE-DESIGN.md) for its editable files, CMS fields, capture/import commands and backup location.
+The [template layout guide](REFERENCE-DESIGN.md) describes the starter pages, shared navigation and empty image slots.
 
 - `src/components/Site.tsx`: public layouts and interactions; `src/app/(frontend)/styles.css`: visual system and responsive layout.
 - `src/content/model.ts`, `fixtures.ts`, `server.ts`: shared view model, bilingual sample content and CMS adapter.
@@ -89,7 +105,7 @@ Deployment configuration is prepared but **has not been run on the company VPS**
 1. Provide a Linux VPS with Docker Compose, a domain and valid TLS certificates. Put certificates at `deploy/certs/fullchain.pem` and `privkey.pem` (do not commit private keys).
 2. Create `.env.production` from `.env.example`. Set a unique `PAYLOAD_SECRET` of at least 32 characters, `SERVER_URL=https://your-domain`, the administrator initialization credentials and SMTP settings. Set `TEMPLATE_MODE=false`, `ENABLE_CUSTOMIZER=false`, `PAYLOAD_DB_PUSH=false`, `MEDIA_DIR=/data/media`. The legacy `NEXT_PUBLIC_SERVER_URL` is accepted as a fallback; prefer `SERVER_URL` for deployment. The server URL is read at runtime, so changing it does not require rebuilding.
 3. In the shell or a Git-ignored root `.env`, set `DB_PASSWORD` to a new long hexadecimal password. Compose uses that value internally; the DB port is not published. Select `APP_VERSION` as a release tag.
-4. Run `docker compose build app`, `docker compose up -d db`, `docker compose run --rm app node node_modules/payload/bin.js migrate`, then `docker compose run --rm app node --import tsx scripts/seed.ts`. This creates the administrator and draft content. Keep Nginx stopped. Temporarily set `SERVER_URL=http://localhost:3000` in `.env.production`, then run `docker compose -f compose.yaml -f compose.bootstrap.yaml up -d app`; this publishes only `127.0.0.1:3000` on the VPS. Connect using an SSH tunnel (`ssh -L 3000:127.0.0.1:3000 user@vps`). Sign in at `http://localhost:3000/admin` and publish reviewed bilingual settings/pages. The private HTTP bootstrap uses non-Secure cookies; normal production HTTPS automatically enables Secure cookies.
+4. Run `docker compose build app`, `docker compose up -d db`, `docker compose run --rm app node node_modules/payload/bin.js migrate`, then `docker compose run --rm app node --import tsx scripts/seed.ts`. This creates the administrator and starter pages. Use the seed’s `--draft` option when an editor must approve all starter content before publication. Keep Nginx stopped. Temporarily set `SERVER_URL=http://localhost:3000` in `.env.production`, then run `docker compose -f compose.yaml -f compose.bootstrap.yaml up -d app`; this publishes only `127.0.0.1:3000` on the VPS. Connect using an SSH tunnel (`ssh -L 3000:127.0.0.1:3000 user@vps`). Sign in at `http://localhost:3000/admin` and publish reviewed bilingual settings/pages. The private HTTP bootstrap uses non-Secure cookies; normal production HTTPS automatically enables Secure cookies.
 5. Restore `SERVER_URL=https://your-domain`, then run `docker compose -f compose.yaml up -d --force-recreate app worker nginx` to remove the bootstrap port and start public HTTPS. Verify `/api/health`, public pages, CMS login, a test inquiry, a media upload and SMTP delivery; restart services and verify persistence. TLS private keys are excluded from both Git and the Docker build context and are mounted read-only at runtime.
 6. For migration from this local review instance, freeze content editing and export content with `pg_dump -Fc`; use matching PostgreSQL 18 `pg_restore` in the target. Copy the contents of local `media/` to the `media_data` volume. Exclude local/test inquiries and their jobs; use a new production administrator and secret. Review sample drafts before publication.
 7. Set `BACKUP_DIR` to an absolute directory outside the app and `BACKUP_REMOTE` to a company SSH destination. Schedule `deploy/backup.sh` daily. It pauses writes briefly, backs up DB and media, sends a second copy off-host, and retains 14 days locally. Configure matching remote retention with the company backup service.

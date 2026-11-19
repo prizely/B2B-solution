@@ -285,7 +285,7 @@ export interface Media {
   };
 }
 /**
- * Edit the published website here. Imported pages have visible text, image and link controls; other pages use content sections.
+ * Edit the published website here. Use Visible page content to edit the starter’s text, photos and links. Other page layouts use content sections.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
@@ -384,7 +384,7 @@ export interface WebsiteEvent {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Categories for the legacy templates. The imported website is edited under Pages.
+ * Categories for the legacy templates. Edit the starter pages under Pages.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "categories".
@@ -397,7 +397,7 @@ export interface Category {
   createdAt: string;
 }
 /**
- * These records power the legacy templates. Edit the current imported website under Pages.
+ * These records power the legacy templates. Edit the current website under Pages.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "solutions".
@@ -450,7 +450,7 @@ export interface Solution {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * These records power the legacy templates. Edit the current imported website under Pages.
+ * These records power the legacy templates. Edit the current website under Pages.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "news".
@@ -503,7 +503,7 @@ export interface News {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * These records power the legacy templates. Edit the current imported website under Pages.
+ * These records power the legacy templates. Edit the current website under Pages.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "events".
@@ -556,7 +556,7 @@ export interface Event {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * These records power the legacy templates. Edit the current imported website under Pages.
+ * These records power the legacy templates. Edit the current website under Pages.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "careers".
@@ -609,7 +609,7 @@ export interface Career {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * These records power the legacy templates. Edit the current imported website under Pages.
+ * These records power the legacy templates. Edit the current website under Pages.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "milestones".

@@ -51,8 +51,8 @@ test('page slug normalization keeps one unambiguous stored form', () => {
   }
 })
 
-test('all 84 imported routes keep their exact slugs in both languages', () => {
-  assert.equal(defaults.en.pages.length, 84)
+test('all starter pages keep their exact routes in both languages', () => {
+  assert.deepEqual(defaults.en.pages.map(page => page.slug), defaults['zh-Hant'].pages.map(page => page.slug))
   for (const locale of ['zh-Hant', 'en'] as const) {
     for (const page of defaults[locale].pages) {
       assert.equal(normalizePageSlug(page.slug), page.slug, `${locale}: ${page.slug}`)
@@ -140,7 +140,7 @@ test('nested -- slugs are admitted for actual reference imports, with localized 
     const result = await protectPageSlug(args(req, {...page, _status: 'draft'}))
     assert.equal(result.slug, page.slug)
   }
-  const page = defaults.en.pages.find(page => page.slug.includes('--'))!
+  const page = {...defaults.en.pages[0], slug: 'news--example'}
   assert.equal((await protectPageSlug(args(req, {slug: page.slug, sections: {en: page.sections, 'zh-Hant': page.sections}}))).slug, page.slug)
 })
 

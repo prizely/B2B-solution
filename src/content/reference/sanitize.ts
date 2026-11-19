@@ -8,6 +8,7 @@ export function safeReferenceMarkup(markup:string){
     allowedSchemes:['http','https','mailto','tel'],
     allowedIframeHostnames:['www.youtube.com','www.youtube-nocookie.com','www.google.com','maps.google.com'],
     parseStyleAttributes:false,
+    exclusiveFilter: frame => frame.tag === 'img' && !frame.attribs.src?.trim(),
     transformTags:{a:sanitizeHtml.simpleTransform('a',{rel:'noopener noreferrer'}),form:sanitizeHtml.simpleTransform('form',{'data-local-form':'true'})},
   })
 }

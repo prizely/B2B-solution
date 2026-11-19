@@ -5,7 +5,7 @@ import {parseHTML} from 'linkedom'
 import {defaults} from '../src/content/fixtures'
 import {safeReferenceMarkup} from '../src/content/reference/sanitize'
 import {referencePage,referencePath} from '../src/content/reference/routes'
-import snapshot from '../src/content/reference/pages.json'
+import {renderReferenceMarkup} from '../src/content/reference/render'
 
 test('reference markup keeps presentation but removes executable content and external form actions',()=>{
   const html=safeReferenceMarkup('<script>alert(1)</script><img src="/reference/photo.png" onerror="alert(1)"><a href="javascript:alert(1)">Link</a><form action="https://other.test" onsubmit="alert(1)"><input name="name"></form><iframe src="https://other.test" srcdoc="unsafe"></iframe>')
@@ -14,21 +14,27 @@ test('reference markup keeps presentation but removes executable content and ext
   assert.match(html,/data-local-form="true"/)
 })
 
-test('captured routes, stylesheets and image assets resolve locally',()=>{
-  for(const source of snapshot.pages){
-    const locale=source.locale as 'zh-Hant'|'en'
-    const page=referencePage(defaults[locale],source.path.split('/').slice(2))
-    assert.ok(page,source.path)
-    assert.ok(referencePage(defaults[locale],source.path.split('/').slice(2).map(decodeURIComponent)),source.path+' decoded')
-    assert.ok(referencePage(defaults[locale],referencePath(page).split('/').filter(Boolean)),source.path)
-    for(const path of source.styles)assert.ok(existsSync(`public${path}`),path)
-    const {document}=parseHTML(source.header+source.html+source.footer)
-    if(document.querySelector('.openForm'))assert.ok(document.querySelector('.formBookingBox [data-inquiry-slot]'),source.path+' enquiry dialog')
-    for(const image of document.querySelectorAll('img')){
-      const src=image.getAttribute('src')
-      if(src?.startsWith('/reference/'))assert.ok(existsSync(`public${src}`),src)
+test('blank starter routes resolve locally in both languages without imported cases or contact details', () => {
+  const routes = ['home', 'about', 'solutions', 'events', 'news', 'contact', 'privacy', 'careers', 'milestones']
+  for (const locale of ['en', 'zh-Hant'] as const) {
+    const site = defaults[locale]
+    assert.deepEqual(site.pages.map(page => page.slug).sort(), [...routes].sort())
+    for (const group of ['solutions', 'news', 'events', 'careers', 'milestones'] as const) assert.deepEqual(site[group], [])
+    for (const key of ['logoUrl', 'phone', 'email', 'address', 'mapUrl', 'whatsapp'] as const) assert.equal(site.settings[key], '')
+    for (const page of site.pages) {
+      assert.equal(referencePage(site, referencePath(page).split('/').filter(Boolean)), page)
+      const html = renderReferenceMarkup(page, site.settings, locale)
+      const {document} = parseHTML(html)
+      assert.doesNotMatch(html, /trumptech\.com|尊科|plan4teach/i)
+      for (const anchor of document.querySelectorAll('a[href]')) {
+        const href = anchor.getAttribute('href') || ''
+        assert.ok(!href || href.startsWith('#') || /^\/(?!\/)/.test(href), href)
+      }
+      for (const image of document.querySelectorAll('img[src]')) {
+        const src = image.getAttribute('src')
+        if (src) assert.ok(src.startsWith('/') && existsSync('public' + src), src)
+        assert.doesNotMatch(src || '', /\/reference\/assets\//)
+      }
     }
   }
-  const home=referencePage(defaults.en,[])!
-  assert.equal(parseHTML(home.sections[0].body!).document.querySelectorAll('.bannerList>.item').length,4)
 })

@@ -42,7 +42,9 @@ export const loadContent=cache(async(locale:Locale, user?:User|null, path?:strin
           ...options, collection: 'website-events', where: {slug: {equals: slug}}, limit: 1, depth: 1,
         })
         if (events.docs[0]) {
-          const album = defaults[locale].pages.find(item => item.slug.startsWith('events--'))
+          const album = normalize((await payload.find({
+            ...options, collection: 'pages', limit: 1, where: {slug: {equals: 'events'}},
+          })).docs[0]) as SiteContent['pages'][number] | undefined
           const styles = album?.sections.flatMap(section => section.items) || []
           page = websiteEventPage({...events.docs[0], slug}, locale, styles)
         }

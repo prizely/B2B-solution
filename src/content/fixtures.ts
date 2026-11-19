@@ -1,26 +1,73 @@
-import type { Entry, Item, Locale, Section, SiteContent, TemplateContent } from './model'
-import {referenceTemplates} from './reference/template'
-const make = (locale: Locale): SiteContent => {
-  const zh = locale === 'zh-Hant'
-  const t = (a: string,b: string) => zh ? a : b
-  const item = (id: string,title: string,body = ''): Item => ({id,title,body,visible:true,imageUrl:'',imageAlt:''})
-  const section = (id:string,kind:Section['kind'],title:string,body='',items:Item[]=[]): Section => ({id,kind,title,body,items,visible:true,imageUrl:'',imageAlt:'',ctaLabel:'',ctaHref:'',eyebrow:''})
+import type {Locale, SiteContent, TemplateContent} from './model'
+import {starterPages, starterSharedLayout} from './reference/template'
+
+function starterContent(locale: Locale): SiteContent {
+  const t = (zh: string, en: string) => locale === 'zh-Hant' ? zh : en
   const ui = {
-    learnMore:t('了解更多','Learn more'), allSolutions:t('瀏覽所有方案','Explore all solutions'), contact:t('聯絡我們','Get in touch'), close:t('關閉','Close'), menu:t('開啟選單','Open menu'), top:t('返回頂部','Back to top'), previous:t('上一項','Previous'), next:t('下一項','Next'), pause:t('暫停輪播','Pause carousel'), play:t('播放輪播','Play carousel'), slide:t('輪播項目','Slide'), partners:t('合作伙伴','Our partners'), privacy:t('私隱政策','Privacy policy'), all:t('全部','All'), schools:t('學校','Schools'), independent:t('自主學習','Independent learning'), year:t('年份','Year'), category:t('類別','Category'), school:t('學校／機構名稱','School / organisation'), search:t('搜尋','Search'), searchPlaceholder:t('搜尋學校、活動或關鍵字','Search school, event or keyword'), reset:t('重設搜尋','Reset filters'), noResults:t('暫未有相關內容','No matching content'), back:t('返回列表','Back to listing'), related:t('相關教育方案','Related solutions'), gallery:t('活動相簿','Event gallery'), faq:t('常見問題','Frequently asked questions'), inquire:t('查詢此方案','Ask about this solution'), apply:t('電郵申請','Apply by email'), name:t('姓名','Name'), email:t('電郵地址','Email'), phone:t('聯絡電話（選填）','Phone (optional)'), message:t('你的訊息','Your message'), consent:t('我已閱讀並同意私隱政策。','I have read and agree to the privacy policy.'), send:t('提交查詢','Send inquiry'), sending:t('提交中…','Sending…'), success:t('查詢已收到，我們會盡快聯絡你。','Your inquiry has been received. We will be in touch.'), failure:t('暫時未能提交，請稍後再試。你的輸入仍然保留。','Unable to send right now. Your information is preserved; please try again.'), demo:t('示範模式：已完成驗證，沒有傳送或儲存查詢。','Demo: validation complete. No inquiry was sent or stored.'), formTitle:t('一起探索合適的教育方案','Find the right learning experience'), formIntro:t('留下你的需要，我們會與你聯絡。','Tell us what you are looking for and we will get in touch.'), optional:t('選填','Optional'), footerNote:t('用好奇心，開啟更多可能。','New possibilities begin with curiosity.'), timeline:t('我們的足跡','Our journey'), notFound:t('找不到這個頁面','Page not found'), home:t('返回主頁','Back to home'), error:t('頁面暫時未能載入','This page could not be loaded'), retry:t('再試一次','Try again'), image:t('圖片','Image'), page:t('頁','Page'), exitPreview:t('結束預覽','Exit preview'),preview:t('草稿預覽','Draft preview'), date:t('日期','Date'), required:t('請填寫必要欄位。','Please complete the required fields.')
+    learnMore:t('了解更多','Learn more'),
+    allSolutions:t('瀏覽所有方案','Explore all solutions'),
+    contact:t('聯絡我們','Get in touch'),
+    close:t('關閉','Close'),
+    menu:t('開啟選單','Open menu'),
+    top:t('返回頂部','Back to top'),
+    previous:t('上一項','Previous'),
+    next:t('下一項','Next'),
+    pause:t('暫停輪播','Pause carousel'),
+    play:t('播放輪播','Play carousel'),
+    slide:t('輪播項目','Slide'),
+    partners:t('合作伙伴','Our partners'),
+    privacy:t('私隱政策','Privacy policy'),
+    all:t('全部','All'),
+    schools:t('學校','Schools'),
+    independent:t('自主學習','Independent learning'),
+    year:t('年份','Year'),
+    category:t('類別','Category'),
+    school:t('學校／機構名稱','School / organisation'),
+    search:t('搜尋','Search'),
+    searchPlaceholder:t('搜尋學校、活動或關鍵字','Search school, event or keyword'),
+    reset:t('重設搜尋','Reset filters'),
+    noResults:t('暫未有相關內容','No matching content'),
+    back:t('返回列表','Back to listing'),
+    related:t('相關教育方案','Related solutions'),
+    gallery:t('活動相簿','Event gallery'),
+    faq:t('常見問題','Frequently asked questions'),
+    inquire:t('查詢此方案','Ask about this solution'),
+    apply:t('電郵申請','Apply by email'),
+    name:t('姓名','Name'),
+    email:t('電郵地址','Email'),
+    phone:t('聯絡電話（選填）','Phone (optional)'),
+    message:t('你的訊息','Your message'),
+    consent:t('我已閱讀並同意私隱政策。','I have read and agree to the privacy policy.'),
+    send:t('提交查詢','Send inquiry'),
+    sending:t('提交中…','Sending…'),
+    success:t('查詢已收到，我們會盡快聯絡你。','Your inquiry has been received. We will be in touch.'),
+    failure:t('暫時未能提交，請稍後再試。你的輸入仍然保留。','Unable to send right now. Your information is preserved; please try again.'),
+    demo:t('示範模式：已完成驗證，沒有傳送或儲存查詢。','Demo: validation complete. No inquiry was sent or stored.'),
+    formTitle:t('聯絡我們','Contact us'),
+    formIntro:'',
+    optional:t('選填','Optional'),
+    footerNote:'',
+    timeline:t('我們的足跡','Our journey'),
+    notFound:t('找不到這個頁面','Page not found'),
+    home:t('返回主頁','Back to home'),
+    error:t('頁面暫時未能載入','This page could not be loaded'),
+    retry:t('再試一次','Try again'),
+    image:t('圖片','Image'),
+    page:t('頁','Page'),
+    exitPreview:t('結束預覽','Exit preview'),preview:t('草稿預覽','Draft preview'),
+    date:t('日期','Date'),
+    required:t('請填寫必要欄位。','Please complete the required fields.'),
+    ...starterSharedLayout(locale),
   }
-  const nav: Item[] = [['home',t('主頁','Home'),'/'],['about',t('關於我們','About us'),'/about'],['solutions',t('教育方案','Solutions'),'/solutions'],['events',t('活動花絮','Events'),'/events'],['news',t('最新消息','News'),'/news'],['contact',t('聯絡我們','Contact'),'/contact']].map(([id,title,href])=>({...item(id,title),href}))
-  const home: Section[] = [
-    {...section('hero','hero',t('探索學習的可能','Discover the possibilities of learning'),t('為學校與學生而設的多元學習體驗','Meaningful learning experiences for schools and students'),[item('slide1',t('探索學習的可能','Discover the possibilities of learning'),t('為學校與學生而設的多元學習體驗','Meaningful learning experiences for schools and students')),item('slide2',t('讓好奇心帶領探索','Let curiosity lead the way'),t('透過動手實踐，發現不同的學習方式','Discover new ways to learn through hands-on exploration')),item('slide3',t('連結課堂與生活','Connect the classroom with everyday life'),t('從一個問題開始，探索更多可能','Start with a question. Explore what comes next.')),item('slide4',t('一起走進 STEM 世界','Step into the world of STEM'),t('為不同學習階段設計的教育方案','Learning experiences for different stages'))]),eyebrow:t('STEM 教育方案','STEM EDUCATION'),ctaLabel:t('了解教育方案','Explore our solutions'),ctaHref:'/solutions'},
-    {...section('intro','split',t('多元學習體驗','More ways to learn'),t('從課程到活動，探索不同的學習方式。\n以實踐與好奇心，連結知識與生活。','From classroom programmes to activities, discover different ways to learn.\nConnect ideas with everyday life through curiosity and practice.')),ctaLabel:t('認識我們','About us'),ctaHref:'/about'},
-    section('stats','stats',t('我們的教育足跡','Our learning journey'),'', [item('schools',t('合作學校','Partner schools')),item('programmes',t('課程與活動','Programmes & activities')),item('experiences',t('學習體驗','Learning experiences')),item('partners',t('合作伙伴','Partners'))].map(x=>({...x,value:'—'}))),
-    {...section('services','split',t('適合不同階段的教育方案','Learning for every stage'),t('從校本課程到延伸學習，找到合適的方向。','Find the right direction, from school programmes to learning beyond the classroom.'),[item('school',t('校本課程','School programmes')),item('events',t('活動與比賽','Activities & competitions')),item('teacher',t('教師培訓','Teacher development')),item('online',t('網上學習','Online learning'))]),reverse:true,ctaLabel:t('瀏覽所有方案','Explore all solutions'),ctaHref:'/solutions'},
-    section('partners','partners',ui.partners,'',Array.from({length:5},(_,i)=>item(`partner-${i}`,'')).map(x=>({...x,href:''})))
-  ]
-  const titles: Record<string,[string,string]> = {about:['關於我們','About us'],milestones:['公司里程碑','Our milestones'],careers:['加入我們','Join our team'],solutions:['教育產品及方案','Education solutions'],events:['活動花絮','Events & experiences'],news:['最新消息','Latest news'],contact:['聯絡我們','Contact us'],privacy:['私隱政策','Privacy policy']}
-  const pages = [{id:'home',slug:'home',title:t('主頁','Home'),description:t('探索 STEM 教育的更多可能。','Explore the possibilities of STEM education.'),sections:home},...Object.entries(titles).map(([slug,[a,b]])=>({id:slug,slug,title:t(a,b),description:t('探索、實踐，一起創造學習的可能。','Explore, experience and discover new possibilities.'),sections:[section(`${slug}-hero`,'split',t(a,b),t('以多元學習體驗，開啟下一步。','Discover what comes next through meaningful learning.'))]}))]
-  pages.find(x=>x.slug==='about')!.sections.push(section('story','split',t('我們的品牌故事','Our story'),t('我們相信，每一次提問都是探索的起點。\n這裡將展示品牌的理念、團隊與故事。','Every question is a starting point for discovery.\nShare your brand story, values and team here.')),section('values','stats',t('我們重視的事','What we value'),'', [item('curiosity',t('好奇心','Curiosity')),item('practice',t('動手實踐','Learning by doing')),item('together',t('一起學習','Learning together'))]))
-  pages.find(x=>x.slug==='privacy')!.sections=[section('privacy','split',t('私隱政策','Privacy policy'),t('本頁為待確認的私隱政策內容。正式發布前，請填寫資料收集目的、保存期限、聯絡方式及你的資料處理政策。','This privacy policy awaits your review. Before publication, provide your collection purposes, retention period, contact information and data handling policy.'))]
-  const entry = (id:string,title:string,category=''): Entry=>({id,slug:id,title,excerpt:t('透過探索與實踐，發現學習的新方向。','Discover a fresh direction through exploration and practice.'),body:t('這是一項可編輯的示例內容。\n\n你可以在後台填寫介紹、活動安排、適用對象及其他詳情。','This is editable sample content.\n\nAdd the introduction, arrangements, intended audience and further details in the dashboard.'),category,date:'2026-11-01',school:'',year:'2026',imageUrl:'',imageAlt:'',gallery:[],features:[item('feature1',t('動手實踐','Hands-on exploration')),item('feature2',t('協作學習','Learning together'))],related:[],applyEmail:'',visible:true})
-  return {categories:[['schools',t('學校','Schools')],['independent',t('自主學習','Independent learning')],['workshop',t('工作坊','Workshop')],['competition',t('比賽','Competition')],['updates',t('近況','Updates')],['stories',t('學習筆記','Learning notes')]].map(([slug,title])=>({id:slug,slug,title})),settings:{brand:t('品牌名稱','Your Brand'),tagline:t('探索・實踐・成長','Explore. Experience. Grow.'),logoUrl:'',logoAlt:'',phone:'',email:'',address:'',mapUrl:'',whatsapp:'',copyright:t('© 品牌名稱。版權所有。','© Your Brand. All rights reserved.'),background:'#F8F5EE',primary:'#0F766E',nav,social:[],ui},pages,solutions:[entry('stem-programme',t('校本 STEM 探索課程','School STEM exploration'),'schools'),entry('creative-workshop',t('創意解難工作坊','Creative problem-solving workshop'),'schools'),entry('independent-learning',t('自主學習方案','Independent learning'),'independent')],news:[entry('learning-notes',t('一起探索新的學習方向','Exploring new directions in learning'),'updates'),entry('programme-preview',t('課程與活動預告','Programme & activity preview'),'updates'),entry('classroom-ideas',t('課堂實踐小筆記','Notes from the classroom'),'stories')],events:[{...entry('stem-workshop',t('STEM 探索工作坊','STEM discovery workshop'),'workshop'),gallery:[item('photo1',''),item('photo2',''),item('photo3','')]},entry('creative-challenge',t('創意解難活動','Creative thinking challenge'),'competition'),entry('learning-day',t('動手學習體驗日','Hands-on learning day'),'workshop')],careers:[entry('stem-educator',t('STEM 導師','STEM Educator'),'education'),entry('programme-coordinator',t('課程統籌','Programme Coordinator'),'operations')],milestones:[{...entry('beginning',t('故事的起點','Our beginning')),year:'2024'},{...entry('exploration',t('持續探索','Continuing to explore')),year:'2025'},{...entry('next-chapter',t('下一個篇章','The next chapter')),year:'2026'}]}
+  return {
+    settings: {
+      brand: t('你的品牌', 'Your brand'), tagline: '', logoUrl: '', logoAlt: '',
+      phone: '', email: '', address: '', mapUrl: '', whatsapp: '', copyright: '',
+      background: '#F8F5EE', primary: '#0F766E', nav: [], social: [], ui,
+    },
+    pages: starterPages(locale),
+    solutions: [], news: [], events: [], careers: [], milestones: [], categories: [],
+  }
 }
-export const defaults: TemplateContent = referenceTemplates({'zh-Hant':make('zh-Hant'),en:make('en')})
+
+export const defaults: TemplateContent = {'zh-Hant': starterContent('zh-Hant'), en: starterContent('en')}

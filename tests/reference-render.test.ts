@@ -34,7 +34,7 @@ test('visible reference edits render safely while preserving shared controls and
 })
 
 test('hidden sections retain their bindings without being displayed and locale switch targets the current page',()=>{
-  const original=structuredClone(defaults.en.pages.find(page=>page.slug==='solutions--schools-lego-education')!)
+  const original={...structuredClone(defaults.en.pages.find(page=>page.slug==='solutions')!),slug:'solutions--example'}
   const page=preparePageContent(original as never,'en') as ContentPage
   const settings=prepareSharedContent(structuredClone(defaults.en.settings) as never,'en') as Settings
   const title=page.referenceContent!.entries.find(entry=>entry.kind==='text')!
@@ -42,5 +42,5 @@ test('hidden sections retain their bindings without being displayed and locale s
   const html=renderReferenceMarkup(page,settings,'en'),document=parseHTML(`<html><body>${html}</body></html>`).document
   assert.ok(!document.body.textContent.includes('A hidden heading'))
   assert.equal(document.querySelector('.logo a')?.getAttribute('href'),'/en')
-  assert.equal(document.querySelector('.lang-social')?.getAttribute('href'),'/zh-Hant/solutions/schools-lego-education')
+  assert.equal(document.querySelector('.lang-social')?.getAttribute('href'),'/zh-Hant/solutions/example')
 })

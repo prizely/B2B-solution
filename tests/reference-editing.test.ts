@@ -89,8 +89,8 @@ test('persisted markup and content round-trip with stable scoped bindings',()=>{
 })
 
 test('unsupported captured link schemes stay outside the editable URL fields',()=>{
-  const source='<a href="whatsapp://send?text=hello">Share</a><a href="tel:+852 2346 0023">Call</a>'
+  const source='<a href="whatsapp://send?text=hello">Share</a><a href="tel:+1 202 555 0100">Call</a>'
   const bound=bindReferenceEditor(source)
-  assert.deepEqual(bound.content.entries.filter(entry=>entry.kind==='link').map(entry=>entry.value),['tel:+852 2346 0023'])
+  assert.deepEqual(bound.content.entries.filter(entry=>entry.kind==='link').map(entry=>entry.value),['tel:+1 202 555 0100'])
   assert.equal(applyReferenceEditor(bound.markup,bound.content),source)
 })

@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
-$pgBin = 'C:\Program Files\PostgreSQL\18\bin'
+$pgBin = if ($env:POSTGRES_BIN) { $env:POSTGRES_BIN } else { Join-Path $env:ProgramFiles 'PostgreSQL\18\bin' }
 $localDir = Join-Path $project '.local'
 $dataDir = Join-Path $localDir 'postgres'
 $envFile = Join-Path $project '.env.local'
@@ -43,7 +43,7 @@ if (!(Test-Path $envFile)) {
   }
   $secret = New-Secret 48
   $adminPassword = New-Secret 16
-  @("DATABASE_URL=postgresql://b2b_app:$appPassword@127.0.0.1:55432/B2B", "PAYLOAD_SECRET=$secret", 'NEXT_PUBLIC_SERVER_URL=http://127.0.0.1:3000', 'TEMPLATE_MODE=true', 'ENABLE_CUSTOMIZER=true', 'PAYLOAD_DB_PUSH=false', 'ADMIN_EMAIL=admin@local.test', "ADMIN_PASSWORD=$adminPassword", 'MEDIA_DIR=./media') | Set-Content -LiteralPath $envFile -Encoding utf8
+  @("DATABASE_URL=postgresql://b2b_app:$appPassword@127.0.0.1:55432/B2B", "PAYLOAD_SECRET=$secret", 'SERVER_URL=http://127.0.0.1:3000', 'TEMPLATE_MODE=false', 'ENABLE_CUSTOMIZER=true', 'PAYLOAD_DB_PUSH=false', 'ADMIN_EMAIL=admin@local.test', "ADMIN_PASSWORD=$adminPassword", 'MEDIA_DIR=./media') | Set-Content -LiteralPath $envFile -Encoding utf8
 }
 $databaseUrl = $null
 foreach ($line in Get-Content -LiteralPath $envFile) {
