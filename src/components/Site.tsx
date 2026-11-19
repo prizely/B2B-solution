@@ -33,6 +33,7 @@ export function Site({initial,locale,path,template,allowCustomizer=false,preview
   const [customContent,setContent]=useState(initial),[menu,setMenu]=useState(false)
   const modal=useRef<HTMLDialogElement>(null)
   const customized=allowCustomizer&&query.get('template')==='1'
+  const simulateEnquiry = template || customized || preview
   // Route refreshes retain client state, so server content must use fresh props.
   const content=customized?customContent:initial
   useEffect(()=>{
@@ -64,7 +65,7 @@ export function Site({initial,locale,path,template,allowCustomizer=false,preview
   const languages=<Link className="language" href={`/${other}/${path.join('/')}${query.toString()?'?'+query.toString():''}`} lang={other} hrefLang={other}>{locale==='en'?'繁中':'EN'}</Link>
   const style={'--background':/^#[0-9a-f]{6}$/i.test(s.background)?s.background:'#F8F5EE','--primary':/^#[0-9a-f]{6}$/i.test(s.primary)?s.primary:'#0F766E'} as CSSProperties
   const reference=referencePage(content,path)
-  if(s.ui.referenceMode==='true'&&reference)return <ReferenceSite page={reference} settings={s} locale={locale} demo={template||customized} preview={preview}/>
+  if(s.ui.referenceMode==='true'&&reference)return <ReferenceSite page={reference} settings={s} locale={locale} demo={simulateEnquiry} preview={preview}/>
   return <div className={`site site--${pageKey}`} style={style}>
     {preview&&<div className="preview-banner"><span>{u.preview}</span><a href={`/api/preview/exit?locale=${locale}&path=${encodeURIComponent(path.join('/'))}`}>{u.exitPreview}</a></div>}
     <header className="header"><div className="header-inner"><Link className="brand" href={href('/')} aria-label={s.brand}>{<BrandImage url={s.logoUrl} alt={s.logoAlt} name={s.brand}/>}<small>{s.tagline}</small></Link><nav className="desktop-nav" aria-label={u.menu}>{nav}</nav><div className="header-tools"><div className="header-social">{s.social.filter(x=>x.visible!==false&&x.href&&validHref(x.href)).map(x=><a key={x.id} href={x.href} aria-label={x.title} title={x.title}>{x.title.slice(0,1)}</a>)}</div>{languages}<button id="mobile-menu-toggle" className="mobile-toggle icon-button" aria-label={menu?u.close:u.menu} aria-expanded={menu} aria-controls="mobile-menu" onClick={()=>setMenu(!menu)}>{menu?'✕':'☰'}</button></div></div>{menu&&<nav id="mobile-menu" className="mobile-menu" aria-label={u.menu} onKeyDown={e=>{if(e.key==='Escape'){setMenu(false);document.getElementById('mobile-menu-toggle')?.focus()}}}>{nav}</nav>}</header>
@@ -73,12 +74,12 @@ export function Site({initial,locale,path,template,allowCustomizer=false,preview
         {page?.sections.filter(x=>x.visible!==false).map((block,i)=><Block key={block.id} section={block} first={i===0} home={pageKey==='home'} ui={u} link={link}/>)}
         {['solutions','events','news','careers'].includes(pageKey)&&<Listing entries={entries} kind={pageKey} ui={u} href={href}/>}
         {pageKey==='milestones'&&<Timeline entries={content.milestones} ui={u}/>}
-        {pageKey==='contact'&&<section className="container section contact-layout"><div><span className="eyebrow">{page?.title}</span><h2>{u.contact}</h2>{s.phone&&<p><a href={`tel:${s.phone}`}>{s.phone}</a></p>}{s.email&&<p><a href={`mailto:${s.email}`}>{s.email}</a></p>}{s.address&&<p>{s.address}</p>}{s.mapUrl&&link(s.address||u.contact,s.mapUrl,'text-link')}<div className="contact-decoration" aria-hidden="true"><span>＋</span><span>＋</span><span>＋</span></div></div><ContactForm ui={u} locale={locale} demo={template||customized} source={pathname} privacyHref={href('/privacy')}/></section>}
+        {pageKey==='contact'&&<section className="container section contact-layout"><div><span className="eyebrow">{page?.title}</span><h2>{u.contact}</h2>{s.phone&&<p><a href={`tel:${s.phone}`}>{s.phone}</a></p>}{s.email&&<p><a href={`mailto:${s.email}`}>{s.email}</a></p>}{s.address&&<p>{s.address}</p>}{s.mapUrl&&link(s.address||u.contact,s.mapUrl,'text-link')}<div className="contact-decoration" aria-hidden="true"><span>＋</span><span>＋</span><span>＋</span></div></div><ContactForm ui={u} locale={locale} demo={simulateEnquiry} source={pathname} privacyHref={href('/privacy')}/></section>}
       </>}
     </main>
     <footer className="footer"><div className="container footer-main"><div><Link className="brand" href={href('/')}>{s.brand}</Link><p>{u.footerNote}</p></div><div className="footer-links">{link(u.contact,'/contact','text-link')}{link(u.privacy,'/privacy','text-link')}{s.social.filter(x=>x.visible!==false&&x.href).map(x=>link(x.title,x.href!,'text-link'))}</div></div><div className="container footer-bottom"><span>{s.copyright}</span><span>{s.tagline}</span></div></footer>
     <a className="floating-contact" href={s.whatsapp?`https://wa.me/${s.whatsapp.replace(/\D/g,'')}`:href('/contact')}>{u.contact}<span aria-hidden="true">↗</span></a><button className="back-top icon-button" aria-label={u.top} onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}>↑</button>
-    <dialog ref={modal} className="modal" onClick={e=>{if(e.target===e.currentTarget)modal.current?.close()}}><button className="dialog-close icon-button" aria-label={u.close} onClick={()=>modal.current?.close()}>✕</button><ContactForm ui={u} locale={locale} demo={template||customized} source={pathname} solution={detail?.id} privacyHref={href('/privacy')}/></dialog>
+    <dialog ref={modal} className="modal" onClick={e=>{if(e.target===e.currentTarget)modal.current?.close()}}><button className="dialog-close icon-button" aria-label={u.close} onClick={()=>modal.current?.close()}>✕</button><ContactForm ui={u} locale={locale} demo={simulateEnquiry} source={pathname} solution={detail?.id} privacyHref={href('/privacy')}/></dialog>
   </div>
 }
 function Paragraphs({text}:{text?:string}){return <>{text?.split(/\n\n|\n/).filter(Boolean).map((p,i)=><p key={i}>{p}</p>)}</>}
@@ -123,6 +124,39 @@ function Timeline({entries,ui}:{entries:Entry[];ui:Record<string,string>}){const
 function Gallery({items,title,close,previous,next}:{items:Item[];title:string;close:string;previous:string;next:string}){const dialog=useRef<HTMLDialogElement>(null),[index,setIndex]=useState(0),photos=items.filter(x=>x.visible!==false&&mediaUrl(x.imageUrl));return <section className="section gallery"><h2>{title}</h2><div className="cards">{items.filter(x=>x.visible!==false).map(item=><button className="gallery-item" key={item.id} disabled={!mediaUrl(item.imageUrl)} aria-label={item.imageAlt||title} onClick={()=>{setIndex(photos.findIndex(x=>x.id===item.id));dialog.current?.showModal()}}><Picture url={item.imageUrl} alt={item.imageAlt}/></button>)}</div><dialog ref={dialog} className="lightbox" onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}} onKeyDown={e=>{if(e.key==='ArrowRight')setIndex((index+1)%photos.length);if(e.key==='ArrowLeft')setIndex((index-1+photos.length)%photos.length)}}><button className="dialog-close icon-button" aria-label={close} onClick={()=>dialog.current?.close()}>✕</button>{photos[index]&&<img src={photos[index].imageUrl} alt={photos[index].imageAlt||''}/>}<div><button className="icon-button" aria-label={previous} onClick={()=>setIndex((index-1+photos.length)%photos.length)}>←</button><button className="icon-button" aria-label={next} onClick={()=>setIndex((index+1)%photos.length)}>→</button></div></dialog></section>}
 export function ContactForm({ui,locale,demo,source,privacyHref,solution}:{ui:Record<string,string>;locale:Locale;demo:boolean;source:string;privacyHref:string;solution?:string}){
   const [state,setState]=useState('idle'),submissionId=useRef('')
-  async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();const form=event.currentTarget;if(!form.reportValidity())return;setState('sending');if(demo){setState('demo');return}if(!submissionId.current)submissionId.current=crypto.randomUUID();const data=new FormData(form);try{const response=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(data),consent:data.get('consent')==='on',locale,source,solution:solution||undefined,submissionId:submissionId.current})});if(!response.ok)throw new Error('Submission failed');setState('success');form.reset();submissionId.current=''}catch{setState('failure')}}
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    if (!form.reportValidity()) return
+    if (demo) {
+      setState('demo')
+      return
+    }
+
+    setState('sending')
+    if (!submissionId.current) submissionId.current = crypto.randomUUID()
+    const data = new FormData(form)
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          ...Object.fromEntries(data), consent: data.get('consent') === 'on',
+          locale, source, solution: solution || undefined, submissionId: submissionId.current,
+        }),
+      })
+      if (!response.ok) throw new Error('Submission failed')
+      const result = await response.json()
+      if (result.preview) {
+        setState('demo')
+        return
+      }
+      setState('success')
+      form.reset()
+      submissionId.current = ''
+    } catch {
+      setState('failure')
+    }
+  }
   return <form className="contact-form" onSubmit={submit}><h2>{ui.formTitle}</h2><p>{ui.formIntro}</p><div className="form-grid"><label>{ui.name} *<input name="name" autoComplete="name" required maxLength={120}/></label><label>{ui.school} *<input name="organisation" autoComplete="organization" required maxLength={200}/></label><label>{ui.email} *<input name="email" type="email" autoComplete="email" required maxLength={254}/></label><label>{ui.phone}<input name="phone" type="tel" autoComplete="tel" maxLength={40}/></label></div><label>{ui.message} *<textarea name="message" required rows={4} maxLength={5000}/></label><label className="honeypot" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off"/></label><label className="consent"><input name="consent" type="checkbox" required/><span>{ui.consent} <Link href={privacyHref}>{ui.privacy}</Link></span></label><button className="button" disabled={state==='sending'}>{state==='sending'?ui.sending:ui.send}<span aria-hidden="true">↗</span></button><div role="status" aria-live="polite">{['success','failure','demo'].includes(state)&&<p className={`feedback ${state}`}>{ui[state]}</p>}</div></form>
 }

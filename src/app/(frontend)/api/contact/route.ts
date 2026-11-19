@@ -1,4 +1,5 @@
 import {NextResponse} from 'next/server'
+import {draftMode} from 'next/headers'
 import {getPayload} from 'payload'
 import config from '@payload-config'
 import {contactSchema,allowedOrigin,sameSubmission} from '@/lib/contact'
@@ -10,6 +11,8 @@ export async function POST(request:Request){
   if(Number(request.headers.get('content-length')||0)>20000)return NextResponse.json({error:'Request too large'},{status:413})
   let raw:unknown;try{const text=await request.text();if(text.length>20000)return NextResponse.json({error:'Request too large'},{status:413});raw=JSON.parse(text)}catch{return NextResponse.json({error:'Invalid JSON'},{status:400})}
   const parsed=contactSchema.safeParse(raw);if(!parsed.success)return NextResponse.json({error:'Invalid inquiry'},{status:400})
+  // A preview cookie may have been set in another tab since this form rendered.
+  if ((await draftMode()).isEnabled) return NextResponse.json({ok: true, preview: true})
   const {website:ignored,...data}=parsed.data;void ignored
   try{
     const payload=await getPayload({config})

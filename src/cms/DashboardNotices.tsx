@@ -1,10 +1,11 @@
-import {Banner} from '@payloadcms/ui'
+import {Banner, Button} from '@payloadcms/ui'
 import Link from 'next/link'
 
 /** Small native notices supplement the existing collection-card dashboard. */
 export function DashboardNotices(){
   const emailReady=Boolean(process.env.SMTP_HOST&&process.env.SMTP_FROM&&process.env.NOTIFICATION_EMAIL)
   return <div style={{marginBottom:'var(--base)'}}>
+    <Button el="link" url="/admin/collections/website-events/create">New Event</Button>
     <Banner type="info">
       Edit the current website under <Link href="/admin/collections/pages">Pages</Link>. Shared header, footer and contact links are in <Link href="/admin/collections/site-settings">Site Settings</Link>. Records under Legacy templates are separate from the imported website.
     </Banner>

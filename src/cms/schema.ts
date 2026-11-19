@@ -5,6 +5,7 @@ import {prepareReferencePage,prepareReferenceSettings} from './reference-content
 import {prepareInquiryNotification,queueCreatedInquiryNotification} from './inquiry-hooks'
 import {validateReferenceEditor} from '../content/reference/editing'
 import {referenceMarker} from '../content/reference/routes'
+import {protectExistingWebsiteEvent} from './event-address'
 export const adminOnly: Access = ({req}) => Boolean(req.user)
 export const publishedOnly: Access = ({req}) => req.user ? true : { _status: { equals:'published' } }
 const text = (name:string, localized=false, required=false): TextField => ({name,type:'text',localized,required})
@@ -52,11 +53,11 @@ export const pages = contentBase('pages',[
   {name:'sections',type:'array',localized:true,admin:{condition:data=>!referencePage(data)},fields:[{name:'kind',type:'select',required:true,options:['hero','split','stats','partners','faq','team']},text('title'),text('eyebrow'),{name:'body',type:'textarea',maxLength:300000,admin:{description:'Section text or imported reference layout HTML. Scripts and unsafe markup are removed before display.'}},...imageFields,text('ctaLabel'),text('ctaHref'),{name:'reverse',type:'checkbox'},{name:'visible',type:'checkbox',defaultValue:true},{name:'items',type:'array',fields:itemFields}]}
 ])
 pages.admin={...pages.admin,defaultColumns:['title','slug','_status','updatedAt'],description:'Edit the published website here. Imported pages have visible text, image and link controls; other pages use content sections.'}
-pages.hooks={...pages.hooks,beforeValidate:[protectPageSlug,prepareReferencePage],beforeChange:[protectPageSlug,prepareReferencePage,bilingual],afterError:[contentIntegrityAfterError]}
+pages.hooks={...pages.hooks,beforeValidate:[protectPageSlug,prepareReferencePage],beforeChange:[protectPageSlug,protectExistingWebsiteEvent,prepareReferencePage,bilingual],afterError:[contentIntegrityAfterError]}
 export function entryCollection(slug:string):CollectionConfig { const collection=contentBase(slug,[
   {...text('slug',false,true),unique:true,index:true},text('title',true,true),{name:'excerpt',type:'textarea',localized:true},{name:'body',type:'textarea',localized:true},text('category'),{name:'date',type:'date'},text('year'),text('school'),...imageFields,
   {name:'features',type:'array',localized:true,fields:itemFields},{name:'gallery',type:'array',localized:true,fields:itemFields},{name:'related',type:'relationship',relationTo:'solutions',hasMany:true},text('applyEmail'),{name:'visible',type:'checkbox',defaultValue:true},{name:'order',type:'number',defaultValue:0}
-]);collection.admin={...collection.admin,group:'Legacy templates',description:'These records power the legacy templates. Edit the current imported website under Pages.'};return collection }
+]);collection.admin={...collection.admin,group:'Legacy templates',description:'These records power the legacy templates. Edit the current imported website under Pages.'};if(slug==='events')collection.hooks={...collection.hooks,beforeChange:[protectExistingWebsiteEvent,bilingual]};return collection }
 export const users:CollectionConfig={slug:'users',auth:{tokenExpiration:7200,maxLoginAttempts:5,lockTime:600000,cookies:{secure:process.env.NODE_ENV==='production'&&serverURL(process.env).startsWith('https://')}},admin:{useAsTitle:'email',group:'Administration'},access:{read:adminOnly,create:()=>false,update:adminOnly,delete:()=>false},fields:[]}
 export const media:CollectionConfig={slug:'media',admin:{group:'Website content'},access:{read:()=>true,create:adminOnly,update:adminOnly,delete:adminOnly},upload:{staticDir:process.env.MEDIA_DIR || './media',mimeTypes:['image/jpeg','image/png','image/webp'],imageSizes:[{name:'card',width:800},{name:'hero',width:1600}]},fields:[text('alt',true),text('caption',true)]}
 export const inquiries:CollectionConfig={slug:'inquiries',admin:{useAsTitle:'name',group:'Inquiries',defaultColumns:['name','organisation','email','status','notificationStatus','createdAt']},access:{read:adminOnly,create:()=>false,update:adminOnly,delete:adminOnly},fields:[

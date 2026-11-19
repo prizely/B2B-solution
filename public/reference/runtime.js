@@ -117,6 +117,14 @@
       listen(header, 'keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleAccordion(); } });
     });
     const firstAccordion = root.querySelector('.accordion-header'); if (firstAccordion) firstAccordion.click();
+    const schoolYears = root.querySelector('#albyear');
+    if (schoolYears) {
+      const listedYears = new Set([...schoolYears.options].map(option => option.textContent.trim()));
+      const eventYears = new Set([...root.querySelectorAll('.cardList [data-event-year]')].map(card => card.dataset.eventYear));
+      for (const year of [...eventYears].sort().reverse()) {
+        if (year && !listedYears.has(year)) schoolYears.add(new Option(year, year));
+      }
+    }
     root.querySelectorAll('[data-local-form]').forEach(form => listen(form, 'submit', event => {
       event.preventDefault();
       const cards = [...root.querySelectorAll('.albumList .cardList > li')];
@@ -124,7 +132,12 @@
       const selectors = [...form.querySelectorAll('select')].filter(select => select.value);
       cards.forEach(card => {
         const text = card.textContent.toLowerCase(), href = card.querySelector('a')?.getAttribute('href') || '';
-        card.hidden = Boolean(query && !text.includes(query)) || selectors.some(select => { const label = select.selectedOptions[0].textContent; if (select.id === 'albproduct') return !card.querySelector(`.signature_${select.value}`); if (select.id === 'albyear') return !href.includes(label); return !text.includes(label.toLowerCase()); });
+        card.hidden = Boolean(query && !text.includes(query)) || selectors.some(select => {
+          const label = select.selectedOptions[0].textContent.trim();
+          if (select.id === 'albproduct') return !card.querySelector(`.signature_${select.value}`);
+          if (select.id === 'albyear') return card.hasAttribute('data-event-year') ? card.dataset.eventYear !== label : !href.includes(label);
+          return !text.includes(label.toLowerCase());
+        });
       });
     }));
     root.querySelector('#reset_filter')?.addEventListener('click', event => { event.preventDefault(); root.querySelector('.filterSection form')?.reset(); root.querySelectorAll('.albumList .cardList > li').forEach(card => { card.hidden = false; }); });

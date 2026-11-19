@@ -1,5 +1,26 @@
 /* Preserve the reference's own cascade while isolating app/editor defaults. */
 body:has(.reference-site) { background:#fff; color:#333; font-family:'Noto Sans TC',sans-serif; font-size:16px; line-height:1.6; }
+/* The captured header owns the top edge, and its contact buttons use the right edge. */
+.preview-banner:has(+ .reference-site) {
+  position:fixed;
+  left:max(.5rem, env(safe-area-inset-left));
+  bottom:max(.5rem, env(safe-area-inset-bottom));
+  z-index:1001;
+  max-width:calc(100% - 5.5rem);
+  gap:.75rem;
+  padding:0 .75rem;
+  border-radius:.375rem;
+  background:#0f766e;
+  color:white;
+  box-shadow:0 2px 8px #0003;
+}
+.preview-banner:has(+ .reference-site) a {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  color:inherit;
+}
+.preview-banner:has(+ .reference-site) + .reference-site { padding-bottom:calc(3.75rem + env(safe-area-inset-bottom)); }
 .reference-site p { color:inherit; white-space:normal; }
 .reference-site .container { margin:0 auto; }
 .reference-site .contact-form button { font:inherit; }
@@ -31,5 +52,10 @@ body:has(.reference-site) { background:#fff; color:#333; font-family:'Noto Sans 
 .reference-site .contact-form .honeypot { position:absolute!important; left:-10000px; }
 .reference-site .formBookingBox { z-index:1000; overflow-y:auto; }
 .reference-site .formBookingBox .buttonClose { cursor:pointer; }
+.reference-site .website-event .introduction { border-top-color:#6acdde; }
+.reference-site .website-event .textBox { min-width:0; overflow-wrap:anywhere; }
+.reference-site .website-event .event-photo { margin:1.5rem 0; }
+.reference-site .website-event .event-photo img { display:block; max-width:100%; max-height:70vh; width:auto; height:auto; }
+.reference-site .website-event .sectionText { overflow-wrap:anywhere; }
 @media(max-width:600px){.reference-site .contact-form .form-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.reference-site *,.reference-site *::before,.reference-site *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

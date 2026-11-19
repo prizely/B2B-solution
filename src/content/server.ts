@@ -8,6 +8,7 @@ import type {CollectionSlug,Where} from 'payload'
 import type {User} from '@/payload-types'
 import {normalize} from './normalize'
 import {isReferencePage,referenceSlug} from './reference/routes'
+import {addWebsiteEventCards, websiteEventPage} from './reference/website-events'
 import {SITE_SETTINGS_KEY} from '../cms/content-integrity'
 export const templateMode=()=>process.env.TEMPLATE_MODE==='true'
 export const loadSettings=cache(async(locale:Locale)=>{
@@ -26,8 +27,27 @@ export const loadContent=cache(async(locale:Locale, user?:User|null, path?:strin
     const settings=normalize(user?(await payload.find({...options,collection:'site-settings',where:{singletonKey:{equals:SITE_SETTINGS_KEY}},limit:1})).docs[0]:await loadSettings(locale)) as SiteContent['settings']
     if(settings?.ui.referenceMode==='true'){
       const result=await payload.find({...options,collection:'pages',limit:1,where:{slug:{equals:referenceSlug(path.split('/').filter(Boolean))}}})
-      const page=normalize(result.docs[0]) as SiteContent['pages'][number]|undefined
-      if(isReferencePage(page))return {settings,pages:[page!],categories:[],solutions:[],events:[],news:[],careers:[],milestones:[]}
+      let page=normalize(result.docs[0]) as SiteContent['pages'][number]|undefined
+      if (page && path === 'events' && isReferencePage(page)) {
+        const events = await payload.find({
+          ...options, collection: 'website-events', limit: 0, pagination: false,
+          sort: ['-date', '-id'], depth: 1,
+          select: {slug: true, date: true, title: true, photo: true, photoAlt: true},
+        })
+        const cards = events.docs.flatMap(event => event.slug ? [{...event, slug: event.slug}] : [])
+        page = addWebsiteEventCards(page, cards, locale)
+      } else if (!page && /^events\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)) {
+        const slug = path.slice('events/'.length)
+        const events = await payload.find({
+          ...options, collection: 'website-events', where: {slug: {equals: slug}}, limit: 1, depth: 1,
+        })
+        if (events.docs[0]) {
+          const album = defaults[locale].pages.find(item => item.slug.startsWith('events--'))
+          const styles = album?.sections.flatMap(section => section.items) || []
+          page = websiteEventPage({...events.docs[0], slug}, locale, styles)
+        }
+      }
+      if (page && isReferencePage(page)) return {settings, pages:[page], categories:[], solutions:[], events:[], news:[], careers:[], milestones:[]}
     }
   }
   const all=async(collection:CollectionSlug,sort='id',where?:Where)=>{

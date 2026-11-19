@@ -6,15 +6,32 @@ import {nodemailerAdapter} from '@payloadcms/email-nodemailer'
 import sharp from 'sharp'
 import path from 'node:path'
 import {settings,pages,entryCollection,users,media,inquiries,categories} from './cms/schema'
+import {websiteEvents} from './cms/website-events'
 import {notifyInquiry} from './cms/notifications'
 import {payloadSecret,serverURL} from './lib/runtime'
 export default buildConfig({
   secret:payloadSecret(process.env),
   serverURL:serverURL(process.env),
-  admin:{user:'users',importMap:{baseDir:path.resolve(process.cwd(),'src')},components:{beforeDashboard:['/cms/DashboardNotices#DashboardNotices']},livePreview:{collections:['pages','solutions','news','events','careers'],url:({data,collectionConfig,locale})=>`${serverURL(process.env)}/api/preview?collection=${collectionConfig?.slug}&id=${data.id}&locale=${locale.code}`},meta:{titleSuffix:' | Content Studio'}},
+  admin: {
+    user: 'users',
+    importMap: {baseDir: path.resolve(process.cwd(), 'src')},
+    components: {beforeDashboard: ['/cms/DashboardNotices#DashboardNotices']},
+    livePreview: {
+      collections: ['pages', 'site-settings', 'website-events', 'solutions', 'news', 'events', 'careers'],
+      breakpoints: [
+        {label: 'Mobile', name: 'mobile', width: 390, height: 844},
+        {label: 'Tablet', name: 'tablet', width: 768, height: 1024},
+        {label: 'Desktop', name: 'desktop', width: 1440, height: 900},
+      ],
+      url: ({data, collectionConfig, locale}) => data.id && collectionConfig
+        ? `${serverURL(process.env)}/api/preview?${new URLSearchParams({collection: collectionConfig.slug, id: String(data.id), locale: locale.code})}`
+        : undefined,
+    },
+    meta: {titleSuffix: ' | Content Studio'},
+  },
   localization:{locales:[{label:'繁體中文',code:'zh-Hant'},{label:'English',code:'en'}],defaultLocale:'zh-Hant',fallback:false},
   db:postgresAdapter({pool:{connectionString:process.env.DATABASE_URL},push:process.env.PAYLOAD_DB_PUSH==='true',migrationDir:path.resolve(process.cwd(),'src/migrations')}),
-  collections:[users,settings,pages,categories,...['solutions','news','events','careers','milestones'].map(entryCollection),media,inquiries],
+  collections:[users,settings,pages,websiteEvents,categories,...['solutions','news','events','careers','milestones'].map(entryCollection),media,inquiries],
   typescript:{outputFile:path.resolve(process.cwd(),'src/payload-types.ts')}, sharp,
   graphQL:{disable:true},upload:{limits:{fileSize:10*1024*1024}},
   jobs:{tasks:[notifyInquiry],access:{run:()=>false,queue:()=>false,cancel:()=>false}},

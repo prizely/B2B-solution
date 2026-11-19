@@ -3,7 +3,7 @@ import {applyReferenceEditor,hasReferenceEditorTokens,type ReferenceEditorValue}
 import {referencePath} from './routes'
 
 const boundary='<!--dashboard-part-boundary-23962c-->'
-const escape=(value:string)=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;').replaceAll('{','&#123;').replaceAll('}','&#125;')
+export const escapeReferenceText=(value:string)=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;').replaceAll('{','&#123;').replaceAll('}','&#125;')
 
 function renderParts(parts:string[],content?:ReferenceEditorValue){
   const markup=parts.join(boundary)
@@ -22,7 +22,7 @@ export function renderReferenceMarkup(page:ContentPage,settings:Settings,locale:
     logoUrl:settings.logoUrl,logoAlt:settings.logoAlt||settings.brand,brand:settings.brand,
     copyright:settings.copyright,homeUrl:`/${locale}`,alternateUrl:alternate,
   }
-  const replaceSettings=(html:string)=>html.replace(/\{\{(logoUrl|logoAlt|brand|copyright|homeUrl|alternateUrl)\}\}/g,(_,key:string)=>escape(tokens[key]))
+  const replaceSettings=(html:string)=>html.replace(/\{\{(logoUrl|logoAlt|brand|copyright|homeUrl|alternateUrl)\}\}/g,(_,key:string)=>escapeReferenceText(tokens[key]))
   let header=replaceSettings(settings.ui.referenceHeader||'')
   // Legacy/template fixtures are still supported, without confusing the logo
   // with the language link when both point to the other locale's homepage.

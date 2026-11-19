@@ -70,6 +70,7 @@ export interface Config {
     users: User;
     'site-settings': SiteSetting;
     pages: Page;
+    'website-events': WebsiteEvent;
     categories: Category;
     solutions: Solution;
     news: News;
@@ -89,6 +90,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    'website-events': WebsiteEventsSelect<false> | WebsiteEventsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     solutions: SolutionsSelect<false> | SolutionsSelect<true>;
     news: NewsSelect<false> | NewsSelect<true>;
@@ -343,6 +345,40 @@ export interface Page {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Save your draft before switching languages. Complete Traditional Chinese and English, then use Live Preview → Mobile before publishing to Events.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-events".
+ */
+export interface WebsiteEvent {
+  id: number;
+  title: string;
+  /**
+   * Shown on the event page and used as its search description.
+   */
+  summary: string;
+  /**
+   * Separate paragraphs with a blank line.
+   */
+  body: string;
+  /**
+   * Choose or upload one image for both languages.
+   */
+  photo: number | Media;
+  /**
+   * Describe the photo for people using a screen reader.
+   */
+  photoAlt: string;
+  date: string;
+  /**
+   * Leave blank for an automatic address. The first save reserves it in both languages.
+   */
+  slug?: string | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -781,6 +817,10 @@ export interface PayloadLockedDocument {
         value: number | Page;
       } | null)
     | ({
+        relationTo: 'website-events';
+        value: number | WebsiteEvent;
+      } | null)
+    | ({
         relationTo: 'categories';
         value: number | Category;
       } | null)
@@ -965,6 +1005,22 @@ export interface PagesSelect<T extends boolean = true> {
             };
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-events_select".
+ */
+export interface WebsiteEventsSelect<T extends boolean = true> {
+  title?: T;
+  summary?: T;
+  body?: T;
+  photo?: T;
+  photoAlt?: T;
+  date?: T;
+  slug?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

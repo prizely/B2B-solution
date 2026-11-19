@@ -2,6 +2,8 @@
 
 Next.js 16 + Payload 3 + PostgreSQL 18. Bilingual Traditional Chinese/English website using the captured Trumptech design, CMS publishing and durable inquiry notifications.
 
+See the [changelog](CHANGELOG.md) for project updates by date.
+
 ## Local development
 
 Requires Node **24.22.1+**, pnpm **12.18.0** (pinned in package.json) and PostgreSQL 18. A compatible project-local Node binary is included as a development dependency; the system Node installation is unchanged.
@@ -29,7 +31,9 @@ Sample content is seeded as **drafts**. In this prepared local instance, samples
 
 ## Edit and publish
 
-`pnpm dev` starts both the frontend and the Payload backend in one process. In `/admin`, the current website is managed through **Pages** and the single **Site settings** record. Switch locale to edit each language, save a draft, preview, then publish; both language titles are required.
+`pnpm dev` starts both the frontend and the Payload backend in one process. In `/admin`, use **Pages** for existing website pages, **Website Events** for new events, and **Site settings** for shared content.
+
+To create an event, select **New Event** on the dashboard. Choose the event date and upload or select a cover photo. Enter the title, introduction, details and photo description in one language, then **Save Draft** before switching to the other language. Save that translation and select **Live Preview → Mobile** to review the event in either language. **Publish changes** adds the event to both public Events listings. Later draft edits stay private until you publish them.
 
 For imported pages, use **Visible page content** to edit text, image URLs/alternative text and link destinations. The entries preserve the captured layout and formatting; desktop and mobile copies can have separate entries. The page name controls the browser title, while headings on the page are edited under Visible page content. Page URLs are reserved when created and cannot be changed afterward, so existing links stay valid. Duplicate URLs and additional Site settings records are rejected by both the CMS and database.
 
@@ -61,11 +65,12 @@ pnpm lint
 pnpm test
 pnpm exec tsx scripts/verify-integration.ts
 pnpm exec tsx scripts/verify-dashboard.ts
+pnpm exec tsx scripts/verify-website-events.ts
 pnpm exec tsx scripts/verify-http.ts
 pnpm build
 ```
 
-The integration and dashboard verifiers refuse production or non-loopback databases and remove their own fixtures. Integration uses an isolated notification queue and local-only SMTP receiver to verify publishing, access, idempotency, retry status, concurrent retries, transaction rollback and media upload. The dashboard verifier checks structured bilingual edits, publishing/version restore, immutable and unique URLs, and singleton settings protections without changing the real settings. The HTTP verifier requires the prepared local sample content and a running server; it checks both languages, main/detail routes, metadata, CMS login, robots, sitemap, health and private API access. CLI tools terminate after awaited work because the installed Postgres adapter retains a monitoring connection.
+The integration and dashboard verifiers refuse production or non-loopback databases and remove their own fixtures. Integration uses an isolated notification queue and local-only SMTP receiver to verify publishing, access, idempotency, retry status, concurrent retries, transaction rollback and media upload. The dashboard verifier checks structured bilingual edits, publishing/version restore, immutable and unique URLs, and singleton settings protections without changing the real settings. The website events verifier uses the running local server to check bilingual drafting, photo upload, preview, publication and unpublishing, then removes its sample event and photo. The HTTP verifier requires the prepared local sample content and a running server; it checks both languages, main/detail routes, metadata, CMS login, robots, sitemap, health and private API access. CLI tools terminate after awaited work because the installed Postgres adapter retains a monitoring connection.
 
 ## Main code
 
