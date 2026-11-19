@@ -1,6 +1,6 @@
 # Template layout
 
-The website starts with nine bilingual pages. Home, About and Solutions provide editable layouts. Events, News, Careers and Milestones provide space for your own content. Contact contains the enquiry form, and Privacy contains a placeholder for your policy.
+The website starts with nine bilingual pages. Brand, introductory text, body content, policy text and images are empty. Page names, navigation and form labels remain available. Empty text and image fields can be filled through the dashboard.
 
 ## Edit in the dashboard
 

@@ -61,7 +61,7 @@ function starterContent(locale: Locale): SiteContent {
   }
   return {
     settings: {
-      brand: t('你的品牌', 'Your brand'), tagline: '', logoUrl: '', logoAlt: '',
+      brand: '', tagline: '', logoUrl: '', logoAlt: '',
       phone: '', email: '', address: '', mapUrl: '', whatsapp: '', copyright: '',
       background: '#F8F5EE', primary: '#0F766E', nav: [], social: [], ui,
     },

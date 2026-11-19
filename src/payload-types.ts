@@ -180,7 +180,7 @@ export interface User {
 export interface SiteSetting {
   id: number;
   singletonKey: string;
-  brand: string;
+  brand?: string | null;
   logoUrl?: string | null;
   logoAlt?: string | null;
   copyright?: string | null;

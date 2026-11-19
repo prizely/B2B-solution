@@ -20,11 +20,14 @@ test('blank starter routes resolve locally in both languages without imported ca
     const site = defaults[locale]
     assert.deepEqual(site.pages.map(page => page.slug).sort(), [...routes].sort())
     for (const group of ['solutions', 'news', 'events', 'careers', 'milestones'] as const) assert.deepEqual(site[group], [])
-    for (const key of ['logoUrl', 'phone', 'email', 'address', 'mapUrl', 'whatsapp'] as const) assert.equal(site.settings[key], '')
+    for (const key of ['brand', 'tagline', 'copyright', 'logoUrl', 'logoAlt', 'phone', 'email', 'address', 'mapUrl', 'whatsapp'] as const) assert.equal(site.settings[key], '')
     for (const page of site.pages) {
       assert.equal(referencePage(site, referencePath(page).split('/').filter(Boolean)), page)
       const html = renderReferenceMarkup(page, site.settings, locale)
       const {document} = parseHTML(html)
+      assert.equal(parseHTML(safeReferenceMarkup(html)).document.querySelectorAll('img').length, 0)
+      for (const paragraph of document.querySelectorAll('p')) assert.equal(paragraph.textContent?.trim(), '')
+      assert.equal(page.description, '')
       assert.doesNotMatch(html, /trumptech\.com|尊科|plan4teach/i)
       for (const anchor of document.querySelectorAll('a[href]')) {
         const href = anchor.getAttribute('href') || ''

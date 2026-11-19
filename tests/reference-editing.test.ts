@@ -4,6 +4,21 @@ import {parseHTML} from 'linkedom'
 import {bindReferenceEditor} from '../src/content/reference/bind-editor'
 import {applyReferenceEditor,hasReferenceEditorTokens,validateReferenceEditor,type ReferenceEditorValue} from '../src/content/reference/editing'
 
+test('empty text fields remain editable without showing placeholder content', () => {
+  const source = '<h1 data-editable-text="Headline"></h1><p data-editable-text="Introduction"></p>'
+  const bound = bindReferenceEditor(source, 'blank')
+  assert.deepEqual(bound.content.entries.map(entry => entry.value), ['', ''])
+  const blank = parseHTML(applyReferenceEditor(bound.markup, bound.content)).document
+  assert.equal(blank.querySelector('h1')?.textContent, '')
+  assert.equal(blank.querySelector('p')?.textContent, '')
+  bound.content.entries[0].value = 'Our own title'
+  bound.content.entries[1].value = 'Our own introduction'
+  const saved = bindReferenceEditor(bound.markup, 'blank', bound.content)
+  const rendered = parseHTML(applyReferenceEditor(saved.markup, saved.content)).document
+  assert.equal(rendered.querySelector('h1')?.textContent, 'Our own title')
+  assert.equal(rendered.querySelector('p')?.textContent, 'Our own introduction')
+})
+
 test('reference editing preserves nested text, line breaks, rich formatting and table structure',()=>{
   const source='<section class="introductionBox"><h2> First<br><strong>second</strong> third </h2><p>Read <a href="/en/about"><em>our story</em></a>.</p><table><tbody><tr><td style="color:red">Cell</td></tr></tbody></table></section>'
   const bound=bindReferenceEditor(source,'home')

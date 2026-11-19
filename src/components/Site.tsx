@@ -55,7 +55,7 @@ export function Site({initial,locale,path,template,allowCustomizer=false,preview
   const detail=detailSlug?entries.find(e=>e.slug===detailSlug):undefined
   useEffect(()=>{
     if(!customized)return
-    document.title=`${detail?.title||page?.title||s.ui.notFound} | ${s.brand}`
+    document.title=[detail?.title||page?.title||s.ui.notFound,s.brand].filter(Boolean).join(' | ')
     const description=document.querySelector('meta[name="description"]')
     if(description)description.setAttribute('content',detail?.excerpt||page?.description||'')
   },[customized,detail?.title,detail?.excerpt,page?.title,page?.description,s.brand,s.ui.notFound])

@@ -1,6 +1,6 @@
 # Education / STEM website
 
-A blank Traditional Chinese and English website template built with Next.js 16, Payload 3 and PostgreSQL 18. Add your brand, photos and page text in the dashboard. The starter includes editable page layouts, event publishing and enquiry forms.
+A blank Traditional Chinese and English website template built with Next.js 16, Payload 3 and PostgreSQL 18. Brand, introductory text, body content and images start empty. Navigation, page names and form labels provide the controls needed to use the site. Add your content in the dashboard.
 
 See the [changelog](CHANGELOG.md) for project updates by date.
 

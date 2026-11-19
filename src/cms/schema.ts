@@ -22,6 +22,7 @@ const bilingual: CollectionBeforeChangeHook = async ({data,originalDoc,req,colle
   const values: Record<string,unknown> = {...(previous[key] as object || {})}
   if(typeof data[key] === 'object') Object.assign(values,data[key])
   else values[String(req.locale || 'zh-Hant')] = data[key] ?? originalDoc?.[key]
+  if(key === 'brand' && !values['zh-Hant'] && !values.en) return data
   if(!values['zh-Hant'] || !values.en) throw new Error('Please complete both Traditional Chinese and English titles before publishing.')
   if(collection.slug==='pages') {
     const existing = (previous.sections || {}) as Record<string,unknown>
@@ -32,7 +33,7 @@ const bilingual: CollectionBeforeChangeHook = async ({data,originalDoc,req,colle
 const contentBase = (slug:string, fields: Field[]): CollectionConfig => ({slug,admin:{useAsTitle:slug==='site-settings'?'brand':'title',group:'Website content'},access:{read:publishedOnly,create:adminOnly,update:adminOnly,delete:adminOnly,readVersions:adminOnly},versions:{drafts:{autosave:false},maxPerDoc:20},hooks:{beforeChange:[bilingual]},fields})
 export const settings = contentBase('site-settings',[
   siteSettingsSingletonField,
-  text('brand',true,true),text('logoUrl'),text('logoAlt',true),text('copyright',true),
+  text('brand',true),text('logoUrl'),text('logoAlt',true),text('copyright',true),
   ...['tagline','address'].map(n=>legacySetting(text(n,true))),
   ...['phone','email','mapUrl','whatsapp'].map(n=>legacySetting(text(n))),
   legacySetting({name:'background',type:'text',defaultValue:'#F8F5EE',validate:(v:unknown)=>!v || /^#[0-9a-f]{6}$/i.test(String(v)) || 'Use #RRGGBB'}),

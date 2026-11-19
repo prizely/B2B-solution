@@ -54,6 +54,11 @@ export function bindReferenceEditor(markup:string,namespace='page',existingConte
     if(node.nodeType===1){
       const element=node as Element
       if(excluded.has(element.localName.toLowerCase()))return
+      const emptyTextLabel=element.getAttribute('data-editable-text')
+      if(emptyTextLabel && !element.childNodes.length){
+        const entry=add('text',element,'',emptyTextLabel)
+        patches.push(()=>{element.textContent=referenceEditorToken(entry.key)})
+      }
       if(element.localName==='img'){
         const value=element.getAttribute('src')
         if(value!==null&&!settingPlaceholder.test(value)&&!cssAsset.test(value)){

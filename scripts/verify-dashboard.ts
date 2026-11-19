@@ -82,7 +82,7 @@ try {
     assert.equal(publicSettings.totalDocs, 1);
     assert.equal(publicSettings.docs[0]._status, "published");
     assert.equal(publicSettings.docs[0].singletonKey, SITE_SETTINGS_KEY);
-    assert.ok(publicSettings.docs[0].brand);
+    assert.equal(typeof publicSettings.docs[0].brand, 'string');
   }
   const publicDraftSettings = await payload.find({ collection: "site-settings", draft: false,
     where: { and: [{ singletonKey: { equals: SITE_SETTINGS_KEY } }, { _status: { equals: "draft" } }] },

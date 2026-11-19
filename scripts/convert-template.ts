@@ -22,6 +22,8 @@ const {default: config} = await import('../src/payload.config')
 const apply = process.argv.includes('--apply')
 const rehearse = process.argv.includes('--rehearse')
 if (apply && rehearse) throw new Error('Select either --rehearse or --apply.')
+// Recognize known shipped fixtures and the samples created during the reverted
+// styling update. Both saved translations and latest drafts must still match.
 const originals = new Set(hashes)
 const starterSlugs = new Set(defaults.en.pages.map(page => page.slug))
 const targets = ['site-settings', 'pages', ...collections, 'categories'] as const
@@ -97,7 +99,7 @@ try {
         const doc = await payload.findByID({collection:item.collection, id:item.id, locale, draft:!item.publish,
           depth:0, overrideAccess:true, fallbackLocale:false, req:{transactionID}})
         const expected = item.collection === 'site-settings' ? defaults[locale].settings.brand : defaults[locale].pages.find(p => p.slug === item.slug)?.title
-        if (('brand' in doc ? doc.brand : doc.title) !== expected) throw new Error('Saved starter translation did not match the fixture.')
+        if (('title' in doc ? doc.title : doc.brand) !== expected) throw new Error('Saved starter translation did not match the fixture.')
       }
     }
   }
