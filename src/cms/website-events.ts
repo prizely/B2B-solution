@@ -1,14 +1,15 @@
 import {randomUUID} from 'node:crypto'
 import {ValidationError, type CollectionBeforeChangeHook, type CollectionConfig} from 'payload'
-import {adminOnly, publishedOnly} from './schema'
+import {adminOnly, publishedOnly, publishingGuide} from './schema'
 import {reserveWebsiteEventAddress} from './event-address'
+import {adminText} from './admin-language'
 
-const languages = {'zh-Hant': 'Traditional Chinese', en: 'English'} as const
+const languages = {'zh-Hant': adminText('Traditional Chinese','繁體中文'), en: adminText('English','英文')} as const
 const translatedFields = {
-  title: 'Event title',
-  summary: 'Event introduction',
-  body: 'Event details',
-  photoAlt: 'Photo description',
+  title: adminText('Event title','活動名稱'),
+  summary: adminText('Event introduction','活動簡介'),
+  body: adminText('Event details','活動內容'),
+  photoAlt: adminText('Photo description','封面圖片說明'),
 } as const
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -60,6 +61,7 @@ export const prepareWebsiteEvent: CollectionBeforeChangeHook = async ({data, ori
     previous = {...await req.payload.findByID({...read, id: originalDoc.id, draft: true})}
   }
   const locale = req.locale || 'zh-Hant'
+  const language = req.i18n?.language === 'zh-TW' ? 'zh-TW' : 'en'
   const errors: {path: string; message: string}[] = []
   for (const [field, label] of Object.entries(translatedFields)) {
     const saved = previous[field]
@@ -69,11 +71,14 @@ export const prepareWebsiteEvent: CollectionBeforeChangeHook = async ({data, ori
     else if (incoming !== undefined) values[locale] = incoming
     for (const [code, name] of Object.entries(languages)) {
       if (typeof values[code] !== 'string' || !values[code].trim()) {
-        errors.push({path: field, message: `Add “${label}” in ${name} before publishing.`})
+        const message = language === 'en'
+          ? `Add “${label.en}” in ${name.en} before publishing.`
+          : `發佈前請填寫${name['zh-TW']}版的「${label['zh-TW']}」。`
+        errors.push({path: field, message})
       }
     }
   }
-  for (const [field, message] of [['photo', 'Choose a cover photo.'], ['date', 'Choose the event date.']]) {
+  for (const [field, message] of [['photo', adminText('Choose a cover photo.','請選擇封面圖片。')[language]], ['date', adminText('Choose the event date.','請選擇活動日期。')[language]]]) {
     if (!(data[field] === undefined ? previous[field] : data[field])) errors.push({path: field, message})
   }
   if (errors.length) throw new ValidationError({collection: 'website-events', errors})
@@ -82,12 +87,13 @@ export const prepareWebsiteEvent: CollectionBeforeChangeHook = async ({data, ori
 
 export const websiteEvents: CollectionConfig = {
   slug: 'website-events',
-  labels: {singular: 'Website Event', plural: 'Website Events'},
+  labels: {singular: adminText('Website event','網站活動'), plural: adminText('Website events','網站活動')},
   admin: {
-    group: 'Website content',
+    group: adminText('Website content','網站內容'),
+    hideAPIURL: true,
     useAsTitle: 'title',
     defaultColumns: ['title', 'date', '_status', 'updatedAt'],
-    description: 'Save your draft before switching languages. Complete Traditional Chinese and English, then use Live Preview → Mobile before publishing to Events.',
+    description: adminText('Save your draft before switching languages. Preview both translations, then publish the event to the website.','切換語言前請先儲存草稿。預覽兩種語言的內容後，即可將活動發佈到網站。'),
   },
   access: {create: adminOnly, read: publishedOnly, update: adminOnly, delete: adminOnly, readVersions: adminOnly},
   versions: {drafts: true, maxPerDoc: 20},
@@ -101,19 +107,20 @@ export const websiteEvents: CollectionConfig = {
     beforeChange: [prepareWebsiteEvent],
   },
   fields: [
+    publishingGuide(),
     {name: 'title', label: translatedFields.title, type: 'text', localized: true, required: true},
     {name: 'summary', label: translatedFields.summary, type: 'textarea', localized: true, required: true,
-      admin: {description: 'Shown on the event page and used as its search description.'}},
+      admin: {description: adminText('Shown on the event page and in search results.','顯示在活動頁面和搜尋結果中。')}},
     {name: 'body', label: translatedFields.body, type: 'textarea', localized: true, required: true,
-      admin: {description: 'Separate paragraphs with a blank line.'}},
-    {name: 'photo', label: 'Cover photo', type: 'upload', relationTo: 'media', required: true,
-      admin: {description: 'Choose or upload one image for both languages.'}},
+      admin: {description: adminText('Separate paragraphs with a blank line.','段落之間請留一行空白。')}},
+    {name: 'photo', label: adminText('Cover photo','封面圖片'), type: 'upload', relationTo: 'media', required: true,
+      admin: {description: adminText('Choose or upload one image for both languages.','選擇或上傳一張圖片，兩種語言共用。')}},
     {name: 'photoAlt', label: translatedFields.photoAlt, type: 'text', localized: true, required: true,
-      admin: {description: 'Describe the photo for people using a screen reader.'}},
-    {name: 'date', label: 'Event date', type: 'date', required: true,
+      admin: {description: adminText('Describe the photo for people using a screen reader.','描述圖片內容，供使用螢幕閱讀器的人聆聽。')}},
+    {name: 'date', label: adminText('Event date','活動日期'), type: 'date', required: true,
       admin: {position: 'sidebar', date: {pickerAppearance: 'dayOnly', displayFormat: 'dd MMM yyyy'}}},
-    {name: 'slug', label: 'Event URL ending', type: 'text', unique: true,
-      admin: {position: 'sidebar', description: 'Leave blank for an automatic address. The first save reserves it in both languages.',
+    {name: 'slug', label: adminText('Event address','活動網址'), type: 'text', unique: true,
+      admin: {position: 'sidebar', description: adminText('Leave blank for an automatic address. The first save reserves it in both languages.','留白即可自動產生網址。首次儲存後兩種語言皆沿用此網址。'),
         components: {Field: '/cms/ReferenceEditorField#PageSlugField'}}},
   ],
 }

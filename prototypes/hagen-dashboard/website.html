@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a4a3a">
+  <title>網站編輯｜合作夥伴工作台</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="website.css">
+  <script defer src="website.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳至主要內容</a>
+  <div class="notice"><div class="wrap notice-inner">設計預覽 · 示範資料</div></div>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <nav aria-label="工作台導覽">
+        <a href="index.html#overview">工作台總覽</a>
+        <a href="website.html" aria-current="page">網站編輯</a>
+        <a href="backoffice.html">後台管理</a>
+      </nav>
+      <div class="profile"><span aria-hidden="true">林</span><div><strong>林以安</strong><small>行銷經理</small></div></div>
+    </div>
+  </header>
+  <main id="main" class="wrap studio-main">
+    <div class="studio-heading"><h1>網站編輯</h1><p>編輯首頁內容並預覽效果。草稿只會儲存在此瀏覽器。</p></div>
+    <noscript><p>請開啟 JavaScript 以編輯及預覽網站草稿。</p></noscript>
+    <div class="web-workspace">
+      <section class="panel web-controls" aria-labelledby="edit-title">
+        <div class="web-panel-title"><h2 id="edit-title">編輯區塊</h2></div>
+        <form id="web-form">
+          <label>頁面區塊
+            <select id="section-picker">
+              <option value="home">首頁主視覺</option>
+              <option value="services">服務介紹</option>
+              <option value="contact">合作聯絡區</option>
+            </select>
+          </label>
+          <label>標題<input id="section-title" required maxlength="100" autocomplete="off"></label>
+          <label>說明文字<textarea id="section-body" rows="3" maxlength="360"></textarea></label>
+          <label>按鈕文字<input id="section-action" maxlength="40" autocomplete="off"></label>
+          <label>按鈕連結<input id="section-link" dir="ltr" aria-describedby="link-help" autocomplete="off" spellcheck="false"></label>
+          <small id="link-help">可填 https:// 網址，或連至 #home、#services、#contact。</small>
+          <div class="web-save-row"><button class="button save" type="submit">儲存草稿</button><span id="web-status" role="status"></span></div>
+        </form>
+      </section>
+      <section class="panel web-preview" id="web-preview" aria-labelledby="preview-title">
+        <div class="web-panel-title"><h2 id="preview-title">即時預覽</h2><span>首頁</span></div>
+        <div class="preview-window">
+          <section id="home" class="mini-section mini-hero"><button type="button" class="mini-edit" aria-label="編輯首頁主視覺" aria-controls="web-form">編輯</button><h3></h3><p></p><a class="mini-cta"></a></section>
+          <section id="services" class="mini-section mini-services"><button type="button" class="mini-edit" aria-label="編輯服務介紹" aria-controls="web-form">編輯</button><h3></h3><p></p><a class="mini-cta"></a></section>
+          <section id="contact" class="mini-section mini-contact"><button type="button" class="mini-edit" aria-label="編輯合作聯絡區" aria-controls="web-form">編輯</button><h3></h3><p></p><a class="mini-cta"></a></section>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap"><span>行銷工作台</span><button type="button" id="reset-website">還原網站示範內容</button></footer>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a4a3a">
+  <title>合作夥伴工作台</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <script defer src="preview.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳至主要內容</a>
+  <div class="notice"><div class="wrap notice-inner">設計預覽 · 示範資料</div></div>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <nav aria-label="工作台導覽">
+        <a href="#overview" aria-current="page">工作台總覽</a>
+        <a href="website.html">網站編輯</a>
+        <a href="backoffice.html">後台管理</a>
+      </nav>
+      <div class="profile"><span aria-hidden="true">林</span><div><strong>林以安</strong><small>行銷經理</small></div></div>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" id="overview" aria-labelledby="hero-title">
+      <div class="wrap hero-inner">
+        <p class="hero-date"><span class="calendar-icon" aria-hidden="true"></span><time datetime="2026-11-20">2026 年 11 月 20 日・星期五</time></p>
+        <h1 id="hero-title">合作夥伴工作台</h1>
+        <p class="hero-intro">掌握客戶與夥伴的合作進度，安排下一次跟進。</p>
+        <div class="hero-actions"><button id="new-opportunity" class="button copper" type="button"><span aria-hidden="true">＋</span>新增合作商機</button><a class="button ghost" href="#schedule">查看跟進行程</a></div>
+      </div>
+    </section>
+    <section class="summary" aria-label="團隊合作概況">
+      <div class="wrap metrics">
+        <article class="metric"><div class="metric-icon forest" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3z"/><path d="M3 7V5h7l2 2h7"/></svg></div><div><h2>進行中商機</h2><strong id="count-open">—</strong><small>筆</small></div></article>
+        <article class="metric amber"><div class="metric-icon gold" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h4M9 12h6m-6 4h6"/></svg></div><div><h2>已送出提案</h2><strong id="count-proposed">—</strong><small>筆</small></div></article>
+        <article class="metric blue"><div class="metric-icon sky" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3"/><path d="M4 20v-2a6 6 0 0 1 9-5m2 3 2 2 4-5"/></svg></div><div><h2>已建立合作</h2><strong id="count-won">—</strong><small>家</small></div></article>
+      </div>
+    </section>
+    <div class="wrap workspace">
+      <section class="panel pipeline" id="pipeline" aria-labelledby="pipeline-title">
+        <div class="panel-head"><h2 id="pipeline-title">合作商機</h2><span id="record-total" aria-live="polite"></span></div>
+        <div class="filters">
+          <label>負責人<select id="scope"><option value="all">所有成員</option><option value="mine">只看我的</option></select></label>
+          <label>合作階段<select id="stage"><option value="all">所有階段</option><option>洽談中</option><option>已提案</option><option>已合作</option></select></label>
+        </div>
+        <div class="records"><table><caption class="sr-only">合作機構、產品方案、階段與跟進日期</caption><thead><tr><th scope="col">合作機構</th><th scope="col">產品方案</th><th scope="col">階段</th><th scope="col">跟進日</th><th scope="col"><span class="sr-only">動作</span></th></tr></thead><tbody id="opportunities"></tbody></table></div>
+      </section>
+      <section class="panel schedule" id="schedule" aria-labelledby="agenda-title">
+        <div class="panel-head"><h2 id="agenda-title">優先跟進</h2><span class="calendar-icon" aria-hidden="true"></span></div>
+        <div id="agenda"></div>
+      </section>
+    </div>
+    <p id="feedback" class="wrap feedback" role="status"></p>
+    <noscript><p class="wrap">請開啟 JavaScript 以檢視及編輯示範商機。</p></noscript>
+  </main>
+  <footer class="wrap"><span>行銷工作台</span><button type="button" id="reset-demo">還原示範資料</button></footer>
+  <dialog id="record-dialog" aria-labelledby="dialog-title">
+    <form id="record-form">
+      <header class="form-head"><h2 id="dialog-title">合作商機</h2><button type="button" id="close-dialog" aria-label="關閉">×</button></header>
+      <div class="fields">
+        <label class="wide">機構名稱<input name="company" required maxlength="100" autocomplete="off"></label>
+        <label>機構類型<select name="segment"><option>企業客戶</option><option>經銷夥伴</option><option>服務機構</option><option>其他</option></select></label>
+        <label>產品方案<select name="solution"><option>產品採購</option><option>軟體授權</option><option>專業服務</option></select></label>
+        <label>合作階段<select name="stage"><option>洽談中</option><option>已提案</option><option>已合作</option></select></label>
+        <label>負責人<select name="owner"><option>林以安</option><option>陳映廷</option></select></label>
+        <label class="wide">下次跟進事項<input name="followup" maxlength="160" autocomplete="off"></label>
+        <label>跟進日期<input type="date" name="due"></label>
+        <button type="button" id="complete-task" class="task-button">標記跟進完成</button>
+      </div>
+      <div class="form-actions"><button type="button" id="remove-record">刪除商機</button><button type="submit" class="button save">儲存商機</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -3,19 +3,27 @@ loadEnv({path:'.env.local',quiet:true}); loadEnv({quiet:true})
 import {buildConfig} from 'payload'
 import {postgresAdapter} from '@payloadcms/db-postgres'
 import {nodemailerAdapter} from '@payloadcms/email-nodemailer'
+import {en} from '@payloadcms/translations/languages/en'
+import {zhTw} from '@payloadcms/translations/languages/zhTw'
 import sharp from 'sharp'
 import path from 'node:path'
 import {settings,pages,entryCollection,users,media,inquiries,categories} from './cms/schema'
 import {websiteEvents} from './cms/website-events'
+import {opportunities} from './cms/opportunities'
 import {notifyInquiry} from './cms/notifications'
 import {payloadSecret,serverURL} from './lib/runtime'
 export default buildConfig({
   secret:payloadSecret(process.env),
   serverURL:serverURL(process.env),
+  i18n: {supportedLanguages: {en, 'zh-TW': zhTw}, fallbackLanguage: 'zh-TW'},
   admin: {
     user: 'users',
+    theme: 'light',
     importMap: {baseDir: path.resolve(process.cwd(), 'src')},
-    components: {beforeDashboard: ['/cms/DashboardNotices#DashboardNotices']},
+    components: {
+      actions: ['/cms/WorkspaceLanguage#WorkspaceLanguage'],
+      views: {dashboard: {Component: '/cms/MarketingDashboard#MarketingDashboard'}},
+    },
     livePreview: {
       collections: ['pages', 'site-settings', 'website-events', 'solutions', 'news', 'events', 'careers'],
       breakpoints: [
@@ -31,7 +39,7 @@ export default buildConfig({
   },
   localization:{locales:[{label:'繁體中文',code:'zh-Hant'},{label:'English',code:'en'}],defaultLocale:'zh-Hant',fallback:false},
   db:postgresAdapter({pool:{connectionString:process.env.DATABASE_URL},push:process.env.PAYLOAD_DB_PUSH==='true',migrationDir:path.resolve(process.cwd(),'src/migrations')}),
-  collections:[users,settings,pages,websiteEvents,categories,...['solutions','news','events','careers','milestones'].map(entryCollection),media,inquiries],
+  collections:[users,settings,pages,websiteEvents,categories,...['solutions','news','events','careers','milestones'].map(entryCollection),media,inquiries,opportunities],
   typescript:{outputFile:path.resolve(process.cwd(),'src/payload-types.ts')}, sharp,
   graphQL:{disable:true},upload:{limits:{fileSize:10*1024*1024}},
   jobs:{tasks:[notifyInquiry],access:{run:()=>false,queue:()=>false,cancel:()=>false}},

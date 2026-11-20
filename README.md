@@ -41,19 +41,33 @@ The local helper writes random credentials to **`.env.local`**, which is ignored
 - Local template editor: http://127.0.0.1:3000/customize
 - Database health: `/api/health`
 
-On a new database, the seed creates the administrator and the bilingual starter pages. New pages and shared settings are published by default. Existing records are preserved. Set `TEMPLATE_MODE=false` to see published dashboard edits on the website.
+On a new database, the seed creates the administrator, bilingual starter pages and shared settings. The seed publishes those starter records by default. Pages saved with **Save Draft** in the dashboard stay private until published. Set `TEMPLATE_MODE=false` to see published dashboard edits on the website.
 
 For an existing local installation with the original examples, run `.\install-dependencies.bat run template:convert` to see which records still match the samples. Add `--apply` to back up the database into `.local/backups` and convert the matching records. This command checks both published and draft content. Use it once when upgrading an older local site.
 
 ## Edit and publish
 
-`pnpm dev` starts both the frontend and the Payload backend in one process. In `/admin`, use **Pages** for existing website pages, **Website Events** for new events, and **Site settings** for shared content.
+Sign in to [the dashboard](http://127.0.0.1:3000/admin) with your existing account. The **English / 繁體中文** switch at the top changes both the dashboard menus and the website translation you are viewing.
+
+1. Choose **Edit a page / 編輯頁面** and select a page by name. To start a new one, choose **New page / 新增頁面**, pick a layout, enter the page name and select **Save Draft**. This creates the page address and opens the text and image fields for that layout.
+2. Check the language shown next to **Editing**. Under **Page content / 頁面內容**, open the part you want to change. Edit the headline, paragraph or button. **Page name / 頁面名稱** appears in the page list and browser tab. The headline is the title visitors see on the page.
+3. To change a photo, open its image field, select **Choose from media library / 從媒體庫選擇圖片**, choose a photo and enter its image description. For a new photo, use **Upload an image / 上傳圖片** on the dashboard first. The library accepts JPEG, PNG and WebP files up to 10 MB.
+4. Select **Save Draft**, then open **Live Preview**. Choose **Mobile** in the preview size menu to check the headline, photo and button at phone width. Back in the editor, use **Edit Traditional Chinese translation** or **Edit English translation** beside **Editing** to review the other version with the same menu language. Each translation keeps its own saved text. While you work, visitors see the last published version of an existing page.
+5. When both versions are ready, select **Publish changes** and confirm if prompted. Open the page in a signed-out browser window and check each language. To revisit an earlier revision, open **Versions** on the page.
+
+Use **Update site information / 更新網站資訊** to edit the shared brand, logo, navigation, footer or contact links. Save a draft, preview a page that uses the change and publish when ready. Published shared settings apply across the website.
+
+### Practice on the local site
+
+Ask the person who will maintain the website to complete this exercise using the dashboard. Start with **New page** and choose **Heading, introduction, photo and button**. Give it a distinctive practice name in both languages. Add a headline and photo description in each language and select a photo. Have the editor save the draft, find the headline and photo in mobile preview, and open the same page address in a signed-out window. The new page should become visible there only after publication. Have them publish, reload the signed-out page in both languages and report what they see. Remove the practice page when finished. Record any step that required coaching.
+
+### Other dashboard tasks
+
+Under **合作商機 / Opportunities**, signed-in staff can create, read, update and delete partnership records, assign an owner, and schedule a follow-up. Enter both a next action and a due date to schedule one, or clear both to complete it. The dashboard lists dated follow-ups in due order and shows new website inquiries from the database.
 
 To create an event, select **New Event** on the dashboard. Choose the event date and upload or select a cover photo. Enter the title, introduction, details and photo description in one language, then **Save Draft** before switching to the other language. Save that translation and select **Live Preview → Mobile** to review the event in either language. **Publish changes** adds the event to both public Events listings. Later draft edits stay private until you publish them.
 
-Under **Pages → Visible page content**, edit the text, links, photo URLs and alternative text. You can upload a photo to **Media** and paste its URL into a blank image slot. Save each translation before switching languages. The page name controls the browser title, and the visible heading has its own field.
-
-Under **Site settings**, set your brand, logo and copyright. Use **Header, footer and contact links** for shared navigation. Media accepts JPEG, PNG and WebP up to 10 MB. See the [template layout guide](REFERENCE-DESIGN.md) for the editable layouts.
+See the [template layout guide](REFERENCE-DESIGN.md) for the editable layouts.
 
 The preview endpoint requires a CMS session and enables draft mode. Public content reads enforce the same published-only access rules as REST. Pages render dynamically, so publishing or unpublishing appears on the next page load without a stale content cache. Click **Exit preview / 結束預覽** to return to the public version. Draft preview metadata uses the same authenticated content as the page.
 

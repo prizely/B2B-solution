@@ -1,6 +1,8 @@
 import { config as loadEnv } from "dotenv";
 import assert from "node:assert/strict";
 import net from "node:net";
+import { createRequire } from "node:module";
+import { mock } from "node:test";
 import sharp from "sharp";
 import { closePayload } from "./close-payload";
 loadEnv({ path: ".env.local", quiet: true });
@@ -59,7 +61,11 @@ delete process.env.SMTP_USER;
 delete process.env.SMTP_PASS;
 process.env.TEMPLATE_MODE = "false";
 process.env.PAYLOAD_DB_PUSH = "false";
-const { getPayload } = await import("payload"),
+// This in-process test has no HTTP cookies. The website-events HTTP verifier
+// exercises the real preview cookie and checks that inquiries are simulated.
+const nextHeaders = createRequire(import.meta.url)("next/headers");
+mock.method(nextHeaders, "draftMode", async () => ({ isEnabled: false }));
+const { getPayload, ValidationError } = await import("payload"),
   { default: config } = await import("../src/payload.config"),
   { POST } = await import("../src/app/(frontend)/api/contact/route");
 const payload = await getPayload({ config }),
@@ -128,7 +134,8 @@ try {
       data: { title: "整合測試", _status: "published" },
       overrideAccess: true,
     }),
-    /both Traditional Chinese and English/,
+    (error: unknown) => error instanceof ValidationError &&
+      error.data.errors.some(field => field.path === "title" && /English|英文/.test(field.message)),
   );
   await payload.update({
     collection: "solutions",

@@ -1,0 +1,36 @@
+.web-workspace { display: grid; grid-template-columns: minmax(275px, .82fr) minmax(0, 1.6fr); gap: 22px; align-items: start; }
+.web-panel-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 17px 21px; border-bottom: 1px solid var(--line); }
+.web-panel-title h2 { font-size: 1.22rem; color: var(--forest); }
+.web-panel-title span, #web-status, #link-help { font-size: .84rem; color: var(--muted); }
+#web-form { padding: 19px 21px; }
+#web-form label { display: grid; gap: 5px; margin-bottom: 15px; font-size: .9rem; font-weight: 650; }
+#web-form input, #web-form textarea, #web-form select { width: 100%; min-width: 0; border: 1px solid #b6cabe; border-radius: 7px; padding: 8px 10px; background-color: white; color: var(--ink); font-family: inherit; line-height: 1.48; font-size: .96rem; font-weight: 400; }
+#web-form textarea { resize: vertical; }
+#web-form select { padding-right: 28px; }
+#link-help { display: block; margin-top: -8px; line-height: 1.5; }
+.web-save-row { margin-top: 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.web-save-row .save { background: var(--forest); color: white; }
+.web-save-row .save:hover { background: var(--leaf); }
+.preview-window { margin: 15px; border: 1px solid #dce5df; border-radius: 8px; overflow: hidden; }
+.mini-section { padding: 20px clamp(18px, 3vw, 40px); overflow-wrap: anywhere; }
+.mini-section.editing { box-shadow: inset 0 0 0 3px var(--leaf); }
+.mini-hero.editing { box-shadow: inset 0 0 0 3px #98cbb1; }
+.mini-edit { float: right; margin: 0 0 6px 12px; padding: 5px 12px; min-height: 35px; border: 1px solid #b7cabe; border-radius: 7px; background: #fff; color: var(--forest); font-size: .84rem; font-weight: 650; }
+.mini-edit:hover, .mini-edit[aria-pressed="true"] { background: #e6f2e9; border-color: var(--leaf); }
+.mini-section h3 { margin: 0; line-height: 1.35; }
+.mini-section p { margin-top: 8px; font-size: .94rem; white-space: pre-line; }
+.mini-section p:empty { display: none; }
+.mini-cta { display: inline-block; font-size: .9rem; font-weight: 700; margin-top: 13px; }
+.mini-cta:hover { text-decoration: underline; }
+.mini-hero { padding-block: clamp(27px, 3.8vw, 48px); color: #fff; background: linear-gradient(90deg, #142f49, rgba(20,47,73,.92) 35%, rgba(20,47,73,.55) 72%, rgba(20,47,73,.35)), url(assets/meeting.webp) center / cover; }
+.mini-hero h3 { max-width: 19em; font-size: clamp(1.6rem, 2.7vw, 2.45rem); }
+.mini-hero p { max-width: 29em; }
+.mini-hero .mini-cta { background: #f0b078; color: #342313; border-radius: 99px; padding: 8px 16px; }
+.mini-services h3, .mini-contact h3 { font-size: 1.26rem; color: var(--forest); }
+.mini-services .mini-cta, .mini-contact .mini-cta { color: var(--forest); text-decoration: underline; text-underline-offset: .2em; }
+.mini-contact { background: var(--sage); border-top: 1px solid #d7e3db; }
+@media (max-width: 800px) {
+  .web-workspace { grid-template-columns: 1fr; gap: 16px; }
+  .web-panel-title, #web-form { padding-inline: 16px; }
+  .preview-window { margin: 10px; }
+}

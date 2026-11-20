@@ -79,6 +79,7 @@ export interface Config {
     milestones: Milestone;
     media: Media;
     inquiries: Inquiry;
+    opportunities: Opportunity;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -99,6 +100,7 @@ export interface Config {
     milestones: MilestonesSelect<false> | MilestonesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
+    opportunities: OpportunitiesSelect<false> | OpportunitiesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -172,7 +174,7 @@ export interface User {
   collection: 'users';
 }
 /**
- * Edit this single set of website settings in either language. Visible page content is managed under Pages.
+ * Update information shared across the website.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
@@ -219,7 +221,7 @@ export interface SiteSetting {
       }[]
     | null;
   /**
-   * Edit the shared navigation, footer, contact links and images here. Choose the language above; the existing layout stays in place.
+   * Changes to these links and images appear across the website.
    */
   referenceContent?:
     | {
@@ -231,7 +233,7 @@ export interface SiteSetting {
     | boolean
     | null;
   /**
-   * Enquiry form labels and preview messages. Shared navigation and footer text are edited above.
+   * Labels people see when sending an inquiry or previewing a page.
    */
   ui:
     | {
@@ -247,6 +249,8 @@ export interface SiteSetting {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Upload a JPEG, PNG or WebP image up to 10 MB. Then choose it from the page editor.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -285,24 +289,25 @@ export interface Media {
   };
 }
 /**
- * Edit the published website here. Use Visible page content to edit the starter’s text, photos and links. Other page layouts use content sections.
+ * Choose a page by name, or create one from a template.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
  */
 export interface Page {
   id: number;
+  pageTemplate?: ('illustrated' | 'article') | null;
   /**
-   * Page addresses are fixed after creation. Edit the content in either language using this address.
-   */
-  slug: string;
-  /**
-   * Used in the dashboard and browser tab. Change on-page headings under Visible page content.
+   * Shown in the page list and browser tab. After saving a draft, edit the headline under Page content.
    */
   title: string;
+  /**
+   * New templates can use an automatic address. After the first save, the address is permanent.
+   */
+  slug: string;
   description?: string | null;
   /**
-   * Edit the text, images and links displayed on this page. For shared navigation and footer content, open Site Settings.
+   * Choose the part of this page you want to change.
    */
   referenceContent?:
     | {
@@ -350,7 +355,7 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Save your draft before switching languages. Complete Traditional Chinese and English, then use Live Preview → Mobile before publishing to Events.
+ * Save your draft before switching languages. Preview both translations, then publish the event to the website.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "website-events".
@@ -359,7 +364,7 @@ export interface WebsiteEvent {
   id: number;
   title: string;
   /**
-   * Shown on the event page and used as its search description.
+   * Shown on the event page and in search results.
    */
   summary: string;
   /**
@@ -397,7 +402,7 @@ export interface Category {
   createdAt: string;
 }
 /**
- * These records power the legacy templates. Edit the current website under Pages.
+ * Content for older site layouts. For the current website, open Pages.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "solutions".
@@ -450,7 +455,7 @@ export interface Solution {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * These records power the legacy templates. Edit the current website under Pages.
+ * Content for older site layouts. For the current website, open Pages.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "news".
@@ -503,7 +508,7 @@ export interface News {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * These records power the legacy templates. Edit the current website under Pages.
+ * Content for older site layouts. For the current website, open Pages.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "events".
@@ -556,7 +561,7 @@ export interface Event {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * These records power the legacy templates. Edit the current website under Pages.
+ * Content for older site layouts. For the current website, open Pages.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "careers".
@@ -609,7 +614,7 @@ export interface Career {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * These records power the legacy templates. Edit the current website under Pages.
+ * Content for older site layouts. For the current website, open Pages.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "milestones".
@@ -662,6 +667,8 @@ export interface Milestone {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Messages from the website contact form. Open one to update its status or add an internal note.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "inquiries".
  */
@@ -673,18 +680,37 @@ export interface Inquiry {
   email: string;
   phone?: string | null;
   message: string;
+  status?: ('new' | 'in-progress' | 'completed') | null;
+  notes?: string | null;
   solution?: (number | null) | Solution;
   source?: string | null;
   locale?: string | null;
   consent: boolean;
-  status?: ('new' | 'in-progress' | 'completed') | null;
-  notes?: string | null;
   notificationStatus?: ('pending' | 'retrying' | 'sent' | 'failed') | null;
   notificationError?: string | null;
   /**
-   * Check and save to queue one new attempt for a failed email. Notes and enquiry status are preserved.
+   * Select and save to retry delivery.
    */
   retryNotification?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "opportunities".
+ */
+export interface Opportunity {
+  id: number;
+  company: string;
+  segment: 'business' | 'reseller' | 'services' | 'other';
+  solution: 'procurement' | 'licensing' | 'professional-services';
+  stage: 'discussion' | 'proposed' | 'won';
+  owner: number | User;
+  /**
+   * Enter an action and its date to add it to the dashboard. Clear both when finished.
+   */
+  followup?: string | null;
+  due?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -851,6 +877,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'inquiries';
         value: number | Inquiry;
+      } | null)
+    | ({
+        relationTo: 'opportunities';
+        value: number | Opportunity;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -972,8 +1002,9 @@ export interface SiteSettingsSelect<T extends boolean = true> {
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
-  slug?: T;
+  pageTemplate?: T;
   title?: T;
+  slug?: T;
   description?: T;
   referenceContent?: T;
   sections?:
@@ -1339,15 +1370,30 @@ export interface InquiriesSelect<T extends boolean = true> {
   email?: T;
   phone?: T;
   message?: T;
+  status?: T;
+  notes?: T;
   solution?: T;
   source?: T;
   locale?: T;
   consent?: T;
-  status?: T;
-  notes?: T;
   notificationStatus?: T;
   notificationError?: T;
   retryNotification?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "opportunities_select".
+ */
+export interface OpportunitiesSelect<T extends boolean = true> {
+  company?: T;
+  segment?: T;
+  solution?: T;
+  stage?: T;
+  owner?: T;
+  followup?: T;
+  due?: T;
   updatedAt?: T;
   createdAt?: T;
 }

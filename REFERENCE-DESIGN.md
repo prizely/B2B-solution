@@ -4,10 +4,13 @@ The website starts with nine bilingual pages. Brand, introductory text, body con
 
 ## Edit in the dashboard
 
-- Open **Site settings** to enter your brand and logo and edit the shared header and footer.
-- Open **Pages**, choose a page and language, and expand **Visible page content**. Edit the headline, introduction, link or image slot. Images can be left empty.
-- For a page photo, upload it to **Media**, copy the file URL and add it to the page’s image field with a description. The event editor has its own media picker.
-- Select **New Event** to publish an event to the English and Traditional Chinese listings. Save both translations, review **Live Preview → Mobile**, then select **Publish changes**.
+- For a single page, choose **Edit a page / 編輯頁面**. Select the page and content language, then find the headline, text, links and photos under **Page content / 頁面內容**.
+- For a new page, choose **New page / 新增頁面**. The illustrated layout includes a headline, introduction, photo and button. The article layout includes a headline and body text. The first draft save creates editable fields and assigns a page address.
+- For a new photo, choose **Upload an image / 上傳圖片** from the dashboard. In the page editor, use **Choose from media library / 從媒體庫選擇圖片**, select the photo and add its description. You can leave an image slot empty.
+- For changes shared by every page, choose **Update site information / 更新網站資訊**. Edit the site name, logo, navigation, footer and contact links there.
+- For event listings, choose **New Event / 新增活動** and fill in the date, cover photo and both translations.
+
+Save each translation as a draft before switching languages. **Live Preview** shows the saved draft to a signed-in editor. Select **Mobile** to check the layout on a phone. **Publish changes** makes the page available to visitors. The [editor walkthrough and practice exercise](README.md#edit-and-publish) explains how to double-check the result in both languages.
 
 ## Starter layouts in the repository
 

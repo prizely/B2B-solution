@@ -1,8 +1,10 @@
 import { config as loadEnv } from "dotenv";
 import assert from "node:assert/strict";
+import sharp from "sharp";
 import type { Page } from "../src/payload-types";
 import type { ContentPage, Locale } from "../src/content/model";
 import type { ReferenceEditorValue } from "../src/content/reference/editing";
+import { selectedMediaURL } from "../src/cms/media-url";
 import { defaults } from "../src/content/fixtures";
 import { normalize } from "../src/content/normalize";
 import { renderReferenceMarkup } from "../src/content/reference/render";
@@ -33,6 +35,7 @@ const { default: config } = await import("../src/payload.config");
 const payload = await getPayload({ config });
 const tag = crypto.randomUUID(), slug = `dashboard-${tag}`;
 let pageId: number | undefined;
+let mediaId: number | undefined;
 const settingsBefore = await payload.find({ collection: "site-settings", locale: "all", draft: true, limit: 10, overrideAccess: true });
 assert.equal(settingsBefore.totalDocs, 1, "Seed the single existing settings record before verification.");
 const settingsSnapshot = JSON.stringify(settingsBefore.docs);
@@ -69,7 +72,72 @@ const fieldFailure = (field: string, message?: string) => (error: unknown) => {
   return true;
 };
 
+async function verifyTemplateAuthoring() {
+  const draft = {collection: "pages", draft: true, fallbackLocale: false, overrideAccess: true} as const;
+  for (const pageTemplate of ["illustrated", "article"] as const) {
+    const created = await payload.create({...draft, locale: "zh-Hant", data: {
+      pageTemplate, title: "企業合作", _status: "draft",
+    }});
+    try {
+      assert.match(created.slug, /^page-[a-f0-9]{8}$/);
+      for (const locale of ["zh-Hant", "en"] as const) {
+        const translation = await payload.findByID({...draft, id: created.id, locale});
+        assert.equal(translation._status, "draft");
+        const content = editor(translation);
+        assert.equal(content.entries.some(entry => entry.kind === "image"), pageTemplate === "illustrated");
+        assert.equal(content.entries[0].value, locale === "en" ? "" : "企業合作");
+      }
+      await assert.rejects(payload.update({...draft, draft: false, locale: "zh-Hant", id: created.id,
+        data: {_status: "published"}}), fieldFailure("title"));
+      await assert.rejects(payload.create({...draft, locale: "en", data: {
+        pageTemplate, title: "Another page", slug: created.slug, _status: "draft",
+      }}), fieldFailure("slug", contentIntegrityMessages.slugExists));
+    } finally {
+      await payload.delete({collection: "pages", id: created.id, overrideAccess: true});
+    }
+  }
+  console.log("PASS: both page layouts create private editable translations with unique addresses");
+}
+
+async function verifyOpportunity() {
+  const [user] = (await payload.find({ collection: "users", limit: 1, depth: 0, overrideAccess: true })).docs;
+  assert.ok(user, "Seed a local CMS user before verifying dashboard access.");
+  const access = { collection: "opportunities", depth: 0, overrideAccess: false } as const;
+  const staff = { ...access, user };
+  const existing = await payload.create({ ...staff, data: {
+    company: `Dashboard verification ${tag}`, segment: "business", solution: "licensing", stage: "discussion", owner: user.id,
+  } });
+  const { id } = existing;
+  let removed = false;
+  try {
+    const denied = (error: unknown) => (error as {status?: number}).status === 403;
+    await assert.rejects(payload.find({ ...access, where: { id: { equals: id } } }), denied);
+    await assert.rejects(payload.findByID({ ...access, id }), denied);
+    await assert.rejects(payload.update({ ...access, id, data: { stage: "won" } }), denied);
+    await assert.rejects(payload.delete({ ...access, id }), denied);
+    const read = () => payload.findByID({ ...staff, id });
+    assert.equal((await read()).stage, "discussion");
+    await assert.rejects(payload.update({ ...staff, id, data: { followup: "Send proposal" } }), fieldFailure("due"));
+    await assert.rejects(payload.update({ ...staff, id, data: { due: "2030-03-01T00:00:00.000Z" } }), fieldFailure("followup"));
+    await payload.update({ ...staff, id, data: { stage: "proposed", followup: "Send proposal", due: "2030-03-01T00:00:00.000Z" } });
+    const proposed = await read();
+    assert.equal(proposed.stage, "proposed");
+    assert.equal(proposed.followup, "Send proposal");
+    assert.equal(proposed.due, "2030-03-01T00:00:00.000Z");
+    await payload.update({ ...staff, id, data: { followup: null, due: null } });
+    assert.equal((await read()).due, null);
+    await payload.delete({ ...staff, id });
+    removed = true;
+    assert.equal((await payload.count({ ...staff, where: { id: { equals: id } } })).totalDocs, 0);
+    console.log("PASS: private opportunity CRUD, anonymous access denial and paired follow-up fields");
+  } finally {
+    if (!removed) await payload.delete({ collection: "opportunities", id, overrideAccess: true });
+  }
+}
+
 try {
+  await verifyOpportunity();
+  await verifyTemplateAuthoring();
   const singletonField = payload.collections["site-settings"].config.fields.find(field =>
     "name" in field && field.name === "singletonKey");
   assert.ok(singletonField?.type === "text");
@@ -151,7 +219,13 @@ try {
     image = edited.entries.find(entry => entry.kind === "image"), link = edited.entries.find(entry => entry.kind === "link");
   assert.ok(text && image && link, "The imported fixture must include text, image and link controls.");
   text.value = `Visible dashboard edit ${tag} <safe>`;
-  image.value = `/reference/images/dashboard-${tag}.png`;
+  const file = await sharp({create: {width: 8, height: 8, channels: 3, background: "#d9e7dd"}}).png().toBuffer();
+  const upload = await payload.create({collection: "media", data: {alt: "Fixture media"},
+    file: {data: file, name: `dashboard-${tag}.png`, size: file.length, mimetype: "image/png"}});
+  mediaId = upload.id;
+  image.value = await selectedMediaURL({id: mediaId}, id =>
+    payload.findByID({collection: "media", id, depth: 0, overrideAccess: false}));
+  assert.equal(image.value, upload.url);
   image.alt = `Dashboard image ${tag}`;
   link.value = `/en/${slug}#verified`;
   await payload.update({ collection: "pages", id: pageId, locale: "en", draft: true,
@@ -177,8 +251,10 @@ try {
     data: { description: "Metadata-only save must preserve visible edits" }, overrideAccess: true });
   assert.deepEqual(editor(await read("en")), edited);
   const ready = await read("en");
-  await payload.update({ collection: "pages", id: pageId, locale: "en",
-    data: { ...ready, _status: "published" } as never, overrideAccess: true });
+  // Clients can publish edited fields without resending the stored template sections.
+  await payload.update({ collection: "pages", id: pageId, locale: "en", depth: 0,
+    data: { title: ready.title, slug: ready.slug, description: ready.description,
+      referenceContent: ready.referenceContent, _status: "published" }, overrideAccess: true });
   assert.equal(render(await read("en", false, false), "en"), previewHTML);
   assert.deepEqual(editor(await read("zh-Hant", false, false)), chineseContent);
   await assert.rejects(payload.create({ collection: "pages", locale: "en", draft: true,
@@ -205,6 +281,7 @@ try {
   console.log("PASS: actual reference draft saves, publication, locale isolation, field validation and version restoration");
 } finally {
   if (pageId) await payload.delete({ collection: "pages", id: pageId, overrideAccess: true });
+  if (mediaId) await payload.delete({ collection: "media", id: mediaId, overrideAccess: true });
   try {
     const settingsAfter = await payload.find({ collection: "site-settings", locale: "all", draft: true, limit: 10, overrideAccess: true });
     assert.equal(JSON.stringify(settingsAfter.docs), settingsSnapshot, "Existing settings must be unchanged.");

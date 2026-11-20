@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a4a3a">
+  <title>後台管理 · 詢問收件匣</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="backoffice.css">
+  <script defer src="backoffice.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳至主要內容</a>
+  <div class="notice"><div class="wrap notice-inner">設計預覽 · 示範資料僅儲存於此瀏覽器</div></div>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <nav aria-label="工作台導覽"><a href="index.html#overview">工作台總覽</a><a href="website.html">網站編輯</a><a href="backoffice.html" aria-current="page">後台管理</a></nav>
+      <div class="profile"><span aria-hidden="true">林</span><div><strong>林以安</strong><small>行銷經理</small></div></div>
+    </div>
+  </header>
+  <main id="main" class="wrap studio-main">
+    <header class="studio-heading">
+      <h1>後台管理</h1>
+      <p>查看客戶從網站送出的詢問，更新處理進度與內部備註。</p>
+    </header>
+    <div class="inbox-layout">
+      <section class="panel inbox-queue" id="inbox" aria-labelledby="inbox-title">
+        <div class="panel-head"><h2 id="inbox-title">詢問收件匣</h2><span id="result-count" aria-live="polite"></span></div>
+        <div class="inbox-tools">
+          <label>搜尋詢問<input id="query" type="search" placeholder="公司、聯絡人或關鍵字"></label>
+          <label>處理狀態<select id="filter"><option value="">全部狀態</option><option value="new">待處理</option><option value="in-progress">處理中</option><option value="completed">已完成</option></select></label>
+        </div>
+        <ul class="inbox-list" id="inbox-list"></ul>
+        <p class="inbox-empty" id="empty-list" hidden>沒有符合條件的詢問。</p>
+      </section>
+      <section class="panel inquiry-detail" aria-label="詢問內容">
+        <div id="empty-detail" class="inbox-empty" hidden>請調整篩選條件後選擇一封詢問。</div>
+        <div id="detail">
+          <header class="detail-head"><h2 id="organisation" tabindex="-1">詢問內容</h2><span id="detail-status" class="inbox-status"></span></header>
+          <dl class="inquiry-meta">
+            <div><dt>聯絡人</dt><dd id="contact"></dd></div>
+            <div><dt>電子郵件</dt><dd id="email"></dd></div>
+            <div><dt>收到時間</dt><dd id="received"></dd></div>
+          </dl>
+          <div class="inquiry-message"><h3>客戶訊息</h3><p id="message"></p></div>
+          <form id="triage">
+            <label>處理狀態<select id="status"><option value="new">待處理</option><option value="in-progress">處理中</option><option value="completed">已完成</option></select></label>
+            <label>內部備註<textarea id="notes" rows="3" maxlength="2000" placeholder="記錄回覆進度或下一步安排"></textarea></label>
+            <div class="triage-actions"><span id="edit-state"></span><button type="submit" class="button save" disabled>儲存變更</button></div>
+          </form>
+        </div>
+        <p class="inbox-feedback" id="saved" role="status"></p>
+      </section>
+    </div>
+    <noscript>請開啟 JavaScript 以檢視及處理示範詢問。</noscript>
+  </main>
+  <footer class="wrap"><span>行銷工作台</span><button type="button" id="reset-inbox">還原收件匣示範資料</button></footer>
+</body>
+</html>

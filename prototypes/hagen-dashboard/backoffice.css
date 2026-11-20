@@ -1,0 +1,47 @@
+.inbox-layout { display: grid; grid-template-columns: minmax(300px, 0.82fr) minmax(0, 1.3fr); gap: 20px; align-items: start; }
+.inbox-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 3px 20px 17px; }
+.inbox-tools label, #triage label { display: grid; gap: 5px; font-size: .86rem; font-weight: 650; color: var(--muted); }
+.inbox-tools input, #triage textarea { width: 100%; min-width: 0; border: 1px solid #bacdc1; border-radius: 7px; padding: 9px 11px; background: #fff; font: inherit; color: var(--ink); }
+.inbox-tools input, .inbox-tools select, #triage select, #triage textarea { font-size: .93rem; font-weight: 400; }
+.inbox-list { margin: 0; padding: 0; list-style: none; }
+.inbox-list li { border-top: 1px solid var(--line); }
+.inbox-item { width: 100%; padding: 13px 20px; text-align: left; display: grid; gap: 4px; position: relative; }
+.inbox-list li:last-child .inbox-item { border-radius: 0 0 13px 13px; }
+.inbox-item[aria-current="true"] { background: #edf5ef; box-shadow: inset 3px 0 var(--leaf); }
+.inbox-item:hover { background: #f2f7f3; }
+.inbox-item:focus-visible { z-index: 1; outline-offset: -3px; }
+.inbox-item-top, .detail-head, .triage-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.inbox-item small { font-size: .8rem; color: var(--muted); }
+.inbox-excerpt { color: var(--muted); font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inbox-status { border-radius: 99px; padding: 3px 9px; font-size: .77rem; font-weight: 650; white-space: nowrap; }
+.inbox-status[data-status="new"] { background: #e8efff; color: #204888; }
+.inbox-status[data-status="in-progress"] { background: #faf0d9; color: #76500d; }
+.inbox-status[data-status="completed"] { background: #e5efe7; color: #235339; }
+.inquiry-detail { padding: 23px; }
+.detail-head { justify-content: start; flex-wrap: wrap; }
+.detail-head h2 { color: var(--forest); font-size: clamp(1.35rem, 2vw, 1.8rem); }
+.detail-head h2:focus { outline: none; }
+.inquiry-meta { display: flex; flex-wrap: wrap; gap: 13px 24px; margin: 15px 0 21px; }
+.inquiry-meta dt { color: var(--muted); font-size: .78rem; }
+.inquiry-meta dd { margin: 1px 0 0; font-size: .91rem; overflow-wrap: anywhere; }
+.inquiry-message { padding: 16px 18px; background: #f4f7f3; border-radius: 9px; }
+.inquiry-message h3 { margin: 0 0 6px; font-size: .92rem; color: var(--forest); }
+.inquiry-message p { font-size: .95rem; line-height: 1.7; }
+#triage { display: grid; gap: 14px; margin-top: 22px; }
+#triage select { width: fit-content; min-width: 8em; }
+#triage textarea { resize: vertical; min-height: 77px; }
+.triage-actions { font-size: .82rem; color: var(--muted); }
+.triage-actions button { background: var(--forest); color: white; }
+.triage-actions button:disabled { opacity: .55; cursor: default; }
+.inbox-feedback:not(:empty) { font-size: .86rem; color: var(--forest); padding-top: 10px; }
+.inbox-empty { padding: 16px 20px; color: var(--muted); }
+@media (max-width: 770px) {
+  .inbox-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .inbox-list { max-height: 280px; overflow-y: auto; }
+  .inquiry-detail { padding: 18px; }
+}
+@media (max-width: 430px) {
+  .inbox-tools { gap: 8px; padding-inline: 14px; }
+  .inbox-item { padding: 11px 14px; }
+  .inquiry-meta { gap: 10px 16px; }
+}
