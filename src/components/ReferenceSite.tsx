@@ -16,25 +16,25 @@ function loadScript(src:string){
   if(!loaded.has(src))loaded.set(src,new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src=src;tag.onload=()=>resolve();tag.onerror=()=>{loaded.delete(src);reject(new Error(`Unable to load ${src}`))};document.head.appendChild(tag)}))
   return loaded.get(src)!
 }
-export function ReferenceSite({page,settings,locale,demo,preview}:{page:ContentPage;settings:Settings;locale:Locale;demo:boolean;preview:boolean}){
+export function ReferenceSite({page,contact,settings,locale,demo,preview}:{page:ContentPage;contact?:ContentPage;settings:Settings;locale:Locale;demo:boolean;preview:boolean}){
   const root=useRef<HTMLDivElement>(null)
   const [forms,setForms]=useState<Element[]>([])
   const [failed,setFailed]=useState(false)
   const markup=useMemo(()=>{
-    return safeReferenceMarkup(renderReferenceMarkup(page,settings,locale))
-  },[page,settings,locale])
-  const styles=[...new Set(page.sections.flatMap(section=>section.items.map(item=>item.href).filter((value):value is string=>Boolean(value?.startsWith('/reference/assets/')&&value.endsWith('.css')))))]
+    return {__html:safeReferenceMarkup(renderReferenceMarkup(page,settings,locale,contact))}
+  },[page,settings,locale,contact])
+  const sections = [...page.sections, ...(contact?.sections || [])]
+  const styles=[...new Set(sections.flatMap(section=>section.items.map(item=>item.href).filter((value):value is string=>Boolean(value?.startsWith('/reference/assets/')&&value.endsWith('.css')))))]
   useEffect(()=>{
     let cancelled=false,cleanup:(()=>void)|undefined
     async function start(){
+      if(root.current) setForms([...root.current.querySelectorAll('[data-inquiry-slot]')])
       try{
         await loadScript(referenceScripts.jquery)
         await loadScript(referenceScripts.slick)
         await loadScript('/reference/runtime.js')
         if(cancelled||!root.current)return
         cleanup=(window as RuntimeWindow).initializeReference?.(root.current)
-        const targets=[...root.current.querySelectorAll('[data-inquiry-slot]')]
-        setForms(targets)
       }catch{if(!cancelled)setFailed(true)}
     }
     void start()
@@ -44,7 +44,7 @@ export function ReferenceSite({page,settings,locale,demo,preview}:{page:ContentP
     {styles.map(href=><link key={href} rel="stylesheet" href={href}/>)}
     <link rel="stylesheet" href="/reference/integration.css"/>
     {preview&&<div className="preview-banner"><span>{settings.ui.preview}</span><a href={`/api/preview/exit?locale=${locale}&path=${encodeURIComponent(referencePath(page))}`}>{settings.ui.exitPreview}</a></div>}
-    <div ref={root} className={`reference-site js ${settings.ui.referenceHeader?.includes('starter-header')?'starter-site':''} ${failed?'reference-fallback':''}`} dangerouslySetInnerHTML={{__html:markup}}/>
-    {forms.map((target,i)=>createPortal(<ContactForm ui={settings.ui} locale={locale} demo={demo} source={`/${locale}/${page.slug==='home'?'':page.slug.replaceAll('--','/')}`} privacyHref={`/${locale}/privacy`}/>,target,`${page.id}-${i}`))}
+    <div ref={root} className={`reference-site js ${settings.ui.referenceHeader?.includes('starter-header')?'starter-site':''} ${failed?'reference-fallback':''}`} dangerouslySetInnerHTML={markup}/>
+    {forms.map((target,i)=>createPortal(<ContactForm sectionHeading={target.closest('#contact')?.querySelector('.starter-heading')?.textContent?.trim()} ui={settings.ui} locale={locale} demo={demo} source={`/${locale}/${page.slug==='home'?'':page.slug.replaceAll('--','/')}`} privacyHref={`/${locale}/privacy`}/>,target,`${page.id}-${i}`))}
   </>
 }

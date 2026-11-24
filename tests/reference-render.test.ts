@@ -5,6 +5,32 @@ import {defaults} from '../src/content/fixtures'
 import {preparePageContent,prepareSharedContent} from '../src/cms/reference-content'
 import {renderReferenceMarkup} from '../src/content/reference/render'
 import type {ContentPage,Settings} from '../src/content/model'
+import {safeReferenceMarkup} from '../src/content/reference/sanitize'
+
+test('About and Contact share a public page and keep independent saved edits in each language',()=>{
+  for (const locale of ['en','zh-Hant'] as const) {
+    const site=defaults[locale]
+    const bind=(slug:string)=>preparePageContent(structuredClone(site.pages.find(p=>p.slug===slug)!) as never,locale) as ContentPage
+    const about=bind('about'), contact=bind('contact')
+    const header=site.settings.ui.referenceHeader.replace('</ul>',`<li><a href="/${locale}/contact">Contact</a></li></ul>`)
+    const settings=prepareSharedContent({...site.settings,ui:{...site.settings.ui,referenceHeader:header}},locale) as Settings
+    about.referenceContent!.entries.find(e=>e.kind==='text')!.value='Company introduction'
+    contact.referenceContent!.entries.find(e=>e.kind==='text')!.value='Talk to our team'
+    about.referenceContent!.entries.find(e=>e.kind==='link')!.value=`/${locale}/contact?from=about`
+    const html=safeReferenceMarkup(renderReferenceMarkup(about,settings,locale,contact))
+    const {document}=parseHTML(html)
+    assert.equal(document.querySelectorAll('main').length,1)
+    assert.equal(document.querySelectorAll('h1').length,1)
+    assert.equal(document.querySelector('h1')?.textContent,'Company introduction')
+    assert.equal(document.querySelector('#contact h2')?.textContent,'Talk to our team')
+    assert.equal(document.querySelectorAll('main #contact [data-inquiry-slot]').length,1)
+    assert.equal(document.querySelector('.starter-action')?.getAttribute('href'),`/${locale}/about?from=about#contact`)
+    assert.ok(document.querySelector(`footer a[href="/${locale}/about#contact"]`))
+    assert.equal(document.querySelectorAll(`header nav a[href^="/${locale}/about"]`).length,1)
+    contact.sections[0].visible=false
+    assert.doesNotMatch(renderReferenceMarkup(about,settings,locale,contact),/data-inquiry-slot|Talk to our team/)
+  }
+})
 
 test('visible reference edits render safely while preserving shared controls and responsive markup',()=>{
   const page=preparePageContent(structuredClone(defaults.en.pages.find(page=>page.slug==='home')!) as never,'en') as ContentPage

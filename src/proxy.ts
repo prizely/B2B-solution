@@ -2,6 +2,12 @@ import {NextResponse, type NextRequest} from 'next/server'
 
 export function proxy(request: NextRequest) {
   const {pathname, searchParams} = request.nextUrl
+  if (pathname === '/en/contact' || pathname === '/zh-Hant/contact') {
+    const destination = request.nextUrl.clone()
+    destination.pathname = pathname.replace(/\/contact$/, '/about')
+    destination.hash = 'contact'
+    return NextResponse.redirect(destination, 308)
+  }
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
     const language = searchParams.get('workspaceLanguage')
     if (request.method !== 'GET' || (language !== 'en' && language !== 'zh-Hant')) return NextResponse.next()

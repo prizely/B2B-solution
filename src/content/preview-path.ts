@@ -26,6 +26,7 @@ export function previewDestination(collection: PreviewCollection, locale: Locale
   if (collection === 'site-settings') return home
   if (!slug || slug === '.' || slug === '..' || /[/\\]/.test(slug)) return null
   if (collection === 'pages') {
+    if (slug === 'contact') return `${home}/about#contact`
     const path = referencePath({slug})
     return path ? `${home}/${path}` : home
   }

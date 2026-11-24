@@ -20,13 +20,13 @@ const routes = ['home', 'about', 'solutions', 'events', 'news', 'contact', 'priv
 type Route = typeof routes[number]
 
 function pageLink(locale: Locale, route: Route, className = '') {
-  const href = route === 'home' ? `/${locale}` : `/${locale}/${route}`
+  const href = route === 'home' ? `/${locale}` : `/${locale}/${route === 'contact' ? 'about#contact' : route}`
   return `<a class="${className}" href="${href}">${labels[locale][route]}</a>`
 }
 
 export function starterSharedLayout(locale: Locale) {
   const copy = labels[locale]
-  const menu = (['about', 'solutions', 'events', 'news', 'contact'] as const)
+  const menu = (['about', 'solutions', 'events', 'news'] as const)
     .map(route => `<li>${pageLink(locale, route, 'link')}</li>`).join('')
   return {
     referenceMode: 'true',

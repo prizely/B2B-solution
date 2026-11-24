@@ -1,6 +1,7 @@
 import type {ContentPage,Locale,Settings} from '../model'
 import {applyReferenceEditor,hasReferenceEditorTokens,type ReferenceEditorValue} from './editing'
-import {referencePath} from './routes'
+import {contactSectionHref,referencePath} from './routes'
+import {parseHTML} from 'linkedom'
 
 const boundary='<!--dashboard-part-boundary-23962c-->'
 export const escapeReferenceText=(value:string)=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;').replaceAll('{','&#123;').replaceAll('}','&#125;')
@@ -14,8 +15,33 @@ function renderParts(parts:string[],content?:ReferenceEditorValue){
   return applyReferenceEditor(markup,content).split(boundary)
 }
 
+function pageBody(page:ContentPage) {
+  const sections = renderParts(page.sections.map(section=>section.body || ''), page.referenceContent)
+  return sections.filter((_, index)=>page.sections[index].visible !== false).join('')
+}
+
+/** Resolve each record's editor fields independently: both can use the same token names. */
+function appendContact(body:string, contact:ContentPage) {
+  const sectionBody = pageBody(contact)
+  if (!sectionBody.trim()) return body
+  const {document} = parseHTML('<div>' + body + '</div>')
+  const root = document.documentElement
+  const section = document.createElement('section')
+  section.id = 'contact'
+  section.innerHTML = sectionBody
+  for (const element of section.querySelectorAll('main,h1')) {
+    const replacement = document.createElement(element.localName === 'main' ? 'div' : 'h2')
+    for (const attribute of element.attributes) replacement.setAttribute(attribute.name, attribute.value)
+    replacement.append(...element.childNodes)
+    element.replaceWith(replacement)
+  }
+  const container = root.querySelector('main') || root
+  container.append(section)
+  return root.innerHTML
+}
+
 /** Fixed layout markup and editable content are joined only at display time. */
-export function renderReferenceMarkup(page:ContentPage,settings:Settings,locale:Locale){
+export function renderReferenceMarkup(page:ContentPage,settings:Settings,locale:Locale,contact?:ContentPage){
   const other=locale==='en'?'zh-Hant':'en',suffix=referencePath(page)
   const alternate=`/${other}${suffix?'/'+suffix:''}`
   const tokens:Record<string,string>={
@@ -31,7 +57,22 @@ export function renderReferenceMarkup(page:ContentPage,settings:Settings,locale:
   const shared=renderParts([
     header,replaceSettings(settings.ui.referenceFooter||''),replaceSettings(settings.ui.referenceWidgets||''),
   ],settings.referenceContent)
-  const sections=renderParts(page.sections.map(section=>section.body||''),page.referenceContent)
-  const body=sections.filter((_,index)=>page.sections[index].visible!==false).join('')
-  return `<div class="wrapBox">${shared[0]}${body}${shared[1]}</div>${shared[2]}`
+  const body = pageBody(page)
+  const combined = contact?.id === page.id ? `<div id="contact">${body}</div>` : contact ? appendContact(body, contact) : body
+  const markup = `<div class="wrapBox">${shared[0]}${combined}${shared[1]}</div>${shared[2]}`
+  // Older installations store the original navigation and buttons in the database.
+  if (!/href="\/(?:en\/|zh-Hant\/)?contact(?:[/?#"])/.test(markup)) return markup
+  const {document} = parseHTML('<div>' + markup + '</div>')
+  const menu = document.querySelector('.starter-header .menu')
+  if (menu?.querySelector(`a[href="/${locale}/about"]`)) {
+    for (const link of menu.querySelectorAll(`li > a[href="/${locale}/contact"]`)) {
+      if (link.parentElement?.childElementCount === 1) link.parentElement.remove()
+    }
+  }
+  for (const link of document.querySelectorAll('a[href]')) {
+    const href = link.getAttribute('href')!
+    const destination = contactSectionHref(href)
+    if (destination !== href) link.setAttribute('href', destination.startsWith('/about') ? '/' + locale + destination : destination)
+  }
+  return document.documentElement.innerHTML
 }

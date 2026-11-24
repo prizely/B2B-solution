@@ -6,6 +6,7 @@ test('preview opens the public address in the selected language', () => {
   for (const locale of ['en', 'zh-Hant'] as const) {
     assert.equal(previewDestination('pages', locale, 'news--85'), `/${locale}/news/85`)
     assert.equal(previewDestination('pages', locale, 'home'), `/${locale}`)
+    assert.equal(previewDestination('pages', locale, 'contact'), `/${locale}/about#contact`)
     assert.equal(previewDestination('site-settings', locale), `/${locale}`)
     assert.equal(previewDestination('website-events', locale, 'robotics-day'), `/${locale}/events/robotics-day`)
     assert.equal(previewDestination('solutions', locale, 'lego'), `/${locale}/solutions/lego`)

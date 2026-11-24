@@ -19,7 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const locale of locales) {
     const content = await loadContent(locale)
     for (const page of content.pages) {
-      const path = isReferencePage(page) ? referencePath(page) : page.slug === 'home' ? '' : page.slug
+      const path = page.slug === 'contact' ? 'about' : isReferencePage(page) ? referencePath(page) : page.slug === 'home' ? '' : page.slug
       urls.add(`${base}/${locale}${path ? '/' + path : ''}`)
     }
     for (const kind of ['solutions', 'events', 'news', 'careers'] as const) {

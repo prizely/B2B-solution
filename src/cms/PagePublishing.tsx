@@ -2,7 +2,7 @@
 
 import {useEffect, useId} from 'react'
 import {usePathname, useSearchParams} from 'next/navigation'
-import {FieldLabel, useDocumentDrawerContext, useDocumentInfo, useField, useFormModified, useLocale, useTranslation} from '@payloadcms/ui'
+import {FieldLabel, useDocumentDrawerContext, useDocumentInfo, useField, useFormFields, useFormModified, useLocale, useTranslation} from '@payloadcms/ui'
 import type {SelectFieldClientComponent} from 'payload'
 
 export const PageTemplateChoice: SelectFieldClientComponent = ({path}) => {
@@ -41,7 +41,8 @@ export function EditingLanguage() {
 }
 
 export function PublishingGuide() {
-  const {hasPublishedDoc, id, unpublishedVersionCount} = useDocumentInfo()
+  const {collectionSlug, hasPublishedDoc, id, unpublishedVersionCount} = useDocumentInfo()
+  const slug = useFormFields(([fields])=>fields.slug?.value)
   const modified = useFormModified()
   const zh = useTranslation().i18n.language === 'zh-TW'
   const status = modified ? (zh ? '尚有未儲存變更' : 'Unsaved changes')
@@ -51,6 +52,9 @@ export function PublishingGuide() {
     : (zh ? '已發佈' : 'Published')
   return <aside className="publishing-guide">
     <EditingLanguage /> · {status}
+    {collectionSlug === 'pages' && (slug === 'about' || slug === 'contact') &&
+      <p>{zh ? '「關於我們」和「聯絡我們」顯示在同一頁。兩個區塊可分別編輯及發佈。' :
+        'About us and Contact appear on the same page. You can edit and publish each section separately.'}</p>}
     <p>{zh ? '先儲存草稿，再用「即時預覽」檢查網頁。完成兩種語言後，選擇「發佈變更」。'
       : 'Save a draft, then open Live Preview to check the page. When both translations are ready, choose Publish changes.'}</p>
   </aside>

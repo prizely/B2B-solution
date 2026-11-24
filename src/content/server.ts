@@ -26,8 +26,11 @@ export const loadContent=cache(async(locale:Locale, user?:User|null, path?:strin
   if(path!==undefined){
     const settings=normalize(user?(await payload.find({...options,collection:'site-settings',where:{singletonKey:{equals:SITE_SETTINGS_KEY}},limit:1})).docs[0]:await loadSettings(locale)) as SiteContent['settings']
     if(settings?.ui.referenceMode==='true'){
-      const result=await payload.find({...options,collection:'pages',limit:1,where:{slug:{equals:referenceSlug(path.split('/').filter(Boolean))}}})
-      let page=normalize(result.docs[0]) as SiteContent['pages'][number]|undefined
+      const slug=referenceSlug(path.split('/').filter(Boolean))
+      const result=await payload.find({...options,collection:'pages',limit:slug==='about'?2:1,
+        where:{slug:slug==='about'?{in:['about','contact']}:{equals:slug}}})
+      const pages=normalize(result.docs) as SiteContent['pages']
+      let page=pages.find(doc=>doc.slug===slug)
       if (page && path === 'events' && isReferencePage(page)) {
         const events = await payload.find({
           ...options, collection: 'website-events', limit: 0, pagination: false,
@@ -49,7 +52,7 @@ export const loadContent=cache(async(locale:Locale, user?:User|null, path?:strin
           page = websiteEventPage({...events.docs[0], slug}, locale, styles)
         }
       }
-      if (page && isReferencePage(page)) return {settings, pages:[page], categories:[], solutions:[], events:[], news:[], careers:[], milestones:[]}
+      if (page && isReferencePage(page)) return {settings, pages:slug==='about'?pages:[page], categories:[], solutions:[], events:[], news:[], careers:[], milestones:[]}
     }
   }
   const all=async(collection:CollectionSlug,sort='id',where?:Where)=>{

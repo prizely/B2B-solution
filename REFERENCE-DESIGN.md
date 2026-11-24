@@ -1,6 +1,6 @@
 # Template layout
 
-The website starts with nine bilingual pages. Brand, introductory text, body content, policy text and images are empty. Page names, navigation and form labels remain available. Empty text and image fields can be filled through the dashboard.
+The website starts with eight bilingual pages. About us includes the Contact section and inquiry form. In the dashboard, choose **About us** to edit the introduction and photo, or **Contact** to edit the contact section. Both previews open the combined page. Brand, introductory text, body content, policy text and images are empty. Page names, navigation and form labels remain available. Empty text and image fields can be filled through the dashboard.
 
 ## Edit in the dashboard
 
