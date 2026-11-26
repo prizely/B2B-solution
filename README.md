@@ -49,13 +49,17 @@ For an existing local installation with the original examples, run `.\install-de
 
 Sign in to [the dashboard](http://127.0.0.1:3000/admin) with your existing account. The **English / 繁體中文** switch at the top changes both the dashboard menus and the website translation you are viewing.
 
-1. Choose **Edit a page / 編輯頁面** and select a page by name. To start a new one, choose **New page / 新增頁面**, pick a layout, enter the page name and select **Save Draft**. This creates the page address and opens the text and image fields for that layout.
-2. Check the language shown next to **Editing**. Under **Page content / 頁面內容**, open the part you want to change. Edit the headline, paragraph or button. **Page name / 頁面名稱** appears in the page list and browser tab. The headline is the title visitors see on the page.
-3. To change a photo, open its image field, select **Choose from media library / 從媒體庫選擇圖片**, choose a photo and enter its image description. For a new photo, use **Upload an image / 上傳圖片** on the dashboard first. The library accepts JPEG, PNG and WebP files up to 10 MB.
-4. Select **Save Draft**, then open **Live Preview**. Choose **Mobile** in the preview size menu to check the headline, photo and button at phone width. Back in the editor, use **Edit Traditional Chinese translation** or **Edit English translation** beside **Editing** to review the other version with the same menu language. Each translation keeps its own saved text. While you work, visitors see the last published version of an existing page.
-5. When both versions are ready, select **Publish changes** and confirm if prompted. Open the page in a signed-out browser window and check each language. To revisit an earlier revision, open **Versions** on the page.
+Use **Appearance / 外觀** in the header to choose a light or dark dashboard, or follow your device. The website preview keeps the visitor’s colors. In **Pages / 頁面**, search by page name or website address. The open page is marked **Editing / 編輯中**.
 
-Use **Update site information / 更新網站資訊** to edit the shared brand, logo, navigation, footer or contact links. Save a draft, preview a page that uses the change and publish when ready. Published shared settings apply across the website.
+1. The dashboard opens the homepage. Choose **Pages / 頁面** to switch pages. To create one, choose **New page / 新增頁面**, select a layout, enter a name and select **Save Draft**.
+2. Click a headline or paragraph on the page and type. You can also select a field in **Edit / 編輯**. The homepage headline has an optional typing effect for each language. **Page name / 頁面名稱** controls the name in the page list and browser tab.
+3. Click a photo or an empty photo area, choose **Choose from media library / 從媒體庫選擇圖片**, select a photo and enter its image description. To upload a file, open the media library. It accepts JPEG, PNG and WebP files up to 10 MB.
+4. Edits to an existing page save as a private draft. Wait for **Draft saved / 草稿已儲存** and choose **Preview / 預覽** to see the visitor layout. Check the mobile size. The **Editing** link opens the other translation while keeping the menu language you selected.
+5. Select **Publish / 發佈** when both versions are ready. Open the page in a signed-out window to see the published text and images. Earlier revisions are available under **Versions**.
+
+Choose **Edit site information / 編輯網站資訊** to edit shared navigation, footer or contact links. Save a draft, preview a page that uses the change and publish when ready. Open the [marketing workspace](http://127.0.0.1:3000/admin/marketing) for inquiries, opportunities, events and uploads.
+
+The [standalone HTML demo](prototypes/website-editor/index.html) lets you try editing a headline, choosing a photo and switching to a phone preview. Its changes stay in the browser.
 
 ### Practice on the local site
 

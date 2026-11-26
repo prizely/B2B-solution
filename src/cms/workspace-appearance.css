@@ -1,0 +1,37 @@
+.workspace-appearance {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  white-space: nowrap;
+  color: var(--workspace-muted, var(--theme-text));
+  font-size: .875rem;
+}
+.workspace-appearance select {
+  min-height: 32px;
+  padding: .25rem .4rem;
+  border: 1px solid var(--theme-border-color);
+  border-radius: 0;
+  background: var(--workspace-surface, var(--theme-bg));
+  color: var(--theme-text);
+  font: inherit;
+  cursor: pointer;
+}
+html[data-theme="dark"] .workspace-appearance select { color-scheme: dark; }
+.workspace-appearance select:hover { border-color: var(--workspace-muted, var(--theme-text)); }
+.workspace-appearance select:focus-visible {
+  outline: 2px solid var(--workspace-focus, var(--theme-text));
+  outline-offset: -2px;
+}
+@media (max-width: 48rem) {
+  .workspace-appearance > span { display: none; }
+  .app-header__actions:has(.workspace-appearance) { max-width: none; gap: .4rem; }
+  /* The native account dividers use a fixed desktop gutter on both sides. */
+  .payload-settings::before,
+  .payload-settings::after { inset-inline: 0; width: auto; }
+  .collection-edit:has(.payload-settings) .doc-controls__meta {
+    min-width: 0;
+    flex-wrap: wrap;
+    row-gap: .2rem;
+  }
+  .collection-edit:has(.payload-settings) .doc-controls__meta::after { display: none; }
+}

@@ -58,7 +58,7 @@ export async function loadMarketingDashboard(req: PayloadRequest, locale: Locale
   const [pages, events, media, inquiries, opportunities, upcoming, settings] = await Promise.all([
     section(req.payload.find({...common, collection: 'pages', draft: true,
       select: {title: true, slug: true, updatedAt: true, _status: true}}), doc => ({
-      id: doc.id, title: doc.title || doc.slug || untitled, status: doc._status ?? undefined,
+      id: doc.id, title: doc.title || (req.i18n.language === 'en' ? 'Untitled page' : '未命名頁面'), status: doc._status ?? undefined,
       detail: previewDestination('pages', locale, doc.slug) ?? undefined, date: doc.updatedAt, href: recordHref('pages', doc.id),
     })),
     section(req.payload.find({...common, collection: 'website-events', draft: true,
@@ -73,7 +73,7 @@ export async function loadMarketingDashboard(req: PayloadRequest, locale: Locale
     })),
     section(req.payload.find({...common, collection: 'inquiries', where: {status: {equals: 'new'}},
       sort: '-createdAt', select: {organisation: true, name: true, createdAt: true}}), doc => ({
-      id: doc.id, title: doc.organisation || untitled, detail: doc.name, status: 'new',
+      id: doc.id, title: doc.name || doc.organisation || untitled, detail: doc.name ? doc.organisation : undefined,
       date: doc.createdAt, href: recordHref('inquiries', doc.id),
     })),
     section(req.payload.find({...common, collection: 'opportunities',

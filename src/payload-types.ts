@@ -298,15 +298,6 @@ export interface Page {
   id: number;
   pageTemplate?: ('illustrated' | 'article') | null;
   /**
-   * Shown in the page list and browser tab. After saving a draft, edit the headline under Page content.
-   */
-  title: string;
-  /**
-   * New templates can use an automatic address. After the first save, the address is permanent.
-   */
-  slug: string;
-  description?: string | null;
-  /**
    * Choose the part of this page you want to change.
    */
   referenceContent?:
@@ -318,14 +309,20 @@ export interface Page {
     | number
     | boolean
     | null;
+  /**
+   * Shown in the page list and browser tab. After saving a draft, edit the headline under Page content.
+   */
+  title: string;
+  /**
+   * New templates can use an automatic address. After the first save, the address is permanent.
+   */
+  slug: string;
+  description?: string | null;
   sections?:
     | {
         kind: 'hero' | 'split' | 'stats' | 'partners' | 'faq' | 'team';
         title?: string | null;
         eyebrow?: string | null;
-        /**
-         * Section text or imported reference layout HTML. Scripts and unsafe markup are removed before display.
-         */
         body?: string | null;
         image?: (number | null) | Media;
         imageUrl?: string | null;
@@ -1003,10 +1000,10 @@ export interface SiteSettingsSelect<T extends boolean = true> {
  */
 export interface PagesSelect<T extends boolean = true> {
   pageTemplate?: T;
+  referenceContent?: T;
   title?: T;
   slug?: T;
   description?: T;
-  referenceContent?: T;
   sections?:
     | T
     | {

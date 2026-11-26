@@ -1,0 +1,78 @@
+.doc-controls:has(.page-draft-toolbar) {
+  background: var(--theme-bg, white);
+  top: 0;
+}
+.doc-controls:has(.page-draft-toolbar) .doc-controls__content,
+.doc-controls__controls:has(> .page-draft-toolbar) > :is(.form-submit, #live-preview-toggler),
+.collection-edit--pages:has(.page-first-draft) > form > .doc-controls .form-submit:has(#action-save) {
+  display: none;
+}
+.doc-controls:has(.page-draft-toolbar) :is(.doc-controls__wrapper, .doc-controls__controls-wrapper, .doc-controls__controls) {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+}
+.doc-controls:has(.page-draft-toolbar) .doc-controls__wrapper {
+  min-height: var(--doc-controls-height);
+}
+.doc-controls:has(.page-draft-toolbar) .doc-controls__controls {
+  overflow: visible;
+}
+.doc-controls:has(.page-draft-toolbar) .doc-controls__controls::after {
+  display: none;
+}
+.page-draft-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+  gap: .5rem .75rem;
+  padding-block: .4rem;
+}
+.page-draft-toolbar__document {
+  display: grid;
+  gap: .15rem;
+  margin-inline-end: auto;
+  min-width: 0;
+}
+.page-draft-toolbar__document > strong {
+  font-size: 1.05rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.page-draft-toolbar__document > span,
+.page-draft-toolbar__status {
+  font-size: .82rem;
+  color: var(--workspace-muted);
+}
+.page-draft-toolbar__document span strong { font-weight: 400; }
+.page-draft-toolbar__status[data-state="error"] { color: var(--theme-error-700, #86271d); }
+.page-draft-toolbar button {
+  appearance: none;
+  background: var(--theme-bg, white);
+  border: 1px solid var(--theme-elevation-400);
+  border-radius: 0;
+  color: var(--theme-text);
+  cursor: pointer;
+  padding: .55rem .95rem;
+  font: inherit;
+  font-weight: 550;
+}
+.page-draft-toolbar .page-draft-toolbar__publish {
+  background: var(--workspace-accent);
+  border-color: var(--workspace-accent);
+  color: var(--workspace-on-accent);
+}
+.page-draft-toolbar button:disabled { opacity: .55; cursor: default; }
+.page-draft-toolbar button:focus-visible,
+.page-draft-toolbar a:focus-visible {
+  outline: 2px solid var(--workspace-focus);
+  outline-offset: 2px;
+}
+.page-section-note { margin: .25rem 0 .75rem; color: var(--theme-elevation-700); }
+@media (max-width: 700px) {
+  .page-draft-toolbar { gap: .4rem .5rem; }
+  .page-draft-toolbar__document { flex-basis: 100%; }
+  .page-draft-toolbar__status { margin-inline-end: auto; }
+}

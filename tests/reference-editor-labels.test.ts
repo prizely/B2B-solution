@@ -19,6 +19,11 @@ test('all editable slots in both starter languages have labels derived from thei
         if (page.slug === 'home') {
           assert.ok(Object.values(slots).some(slot => slot.label === (chinese ? '主標題' : 'Headline')))
           assert.ok(Object.values(slots).some(slot => slot.label === (chinese ? '封面圖片' : 'Cover image')))
+          const caption = locale === 'en' ? 'About us' : '關於我們'
+          const label = entries.find(entry => entry.kind === 'text' && entry.value === caption)!
+          const link = entries.find(entry => entry.kind === 'link' && entry.value.endsWith('/about'))!
+          assert.equal(slots[label.key].label, caption + (chinese ? ' · 按鈕文字' : ' · Button text'))
+          assert.equal(slots[link.key].label, caption + (chinese ? ' · 按鈕連結' : ' · Button link'))
         }
       }
       assert.equal(JSON.stringify(saved), before)
@@ -36,4 +41,5 @@ test('existing records and nested lists retain their saved keys and readable lab
   const slots = Object.values(describeEditorSlots(saved, false))
   assert.deepEqual(slots.map(slot => slot.label), ['Section heading', 'List item', 'List item (2)'])
   assert.ok(slots.every(slot => slot.section === 'Delivery options'))
+  assert.ok(slots.every(slot => slot.showTextExcerpt))
 })

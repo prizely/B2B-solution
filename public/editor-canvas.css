@@ -1,0 +1,16 @@
+/* Loaded only in the sandboxed editing canvas. */
+body { margin:0; }
+[data-canvas-slot], [data-canvas-owner] { cursor:pointer; }
+[data-canvas-slot]:hover, [data-canvas-owner]:focus-visible { outline:1px dashed #1769bd; outline-offset:2px; }
+[data-canvas-slot][data-selected], [data-canvas-slot]:focus-visible { outline:2px solid #1769bd; outline-offset:2px; }
+[data-kind=text] { cursor:text; white-space:pre-wrap; }
+[data-kind=text]:empty { display:inline-block; min-width:3ch; min-height:1em; }
+[data-kind=text]:empty::before { content:attr(data-placeholder); font:inherit; color:#646b70; }
+img[data-kind=image]:not([src]) { display:block; width:100%; min-height:6rem; background:#eee; color:#40464a; font:14px/1.5 sans-serif; }
+.starter-photo:has(img[data-kind=image]:not([src])) { position:relative; outline:1px dashed #75838c; outline-offset:-1px; }
+.starter-photo:has(img[data-kind=image]:not([src]))::after {
+  content:attr(data-placeholder); position:absolute; inset:0; display:grid; place-items:center; padding:1rem;
+  pointer-events:none; color:#46535b; background:#f0f1ee; font:500 15px/1.4 system-ui,sans-serif;
+}
+.starter-photo:has(img[data-selected]):not(:focus-within) { outline:2px solid #1769bd; outline-offset:-2px; }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; animation:none!important; transition:none!important; } }

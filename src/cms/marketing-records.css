@@ -1,0 +1,48 @@
+.desk-worklists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 29rem), 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.desk-record-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: start;
+  line-height: 1.4;
+}
+.desk-record-table th,
+.desk-record-table td {
+  padding: .65rem .6rem;
+  text-align: start;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.desk-record-table :is(td, th):first-child { padding-inline-start: 1.2rem; }
+.desk-record-table :is(td, th):last-child { padding-inline-end: 1.2rem; }
+.desk-record-table thead {
+  background: var(--desk-bg);
+  color: var(--desk-muted);
+}
+.desk-record-table thead th { font-size: max(13px, .875rem); font-weight: 600; }
+.desk-record-table th:first-child { width: 44%; }
+.desk-record-table th:first-child:nth-last-child(2) { width: 64%; }
+.desk-record-table tbody tr { border-top: 1px solid var(--desk-line); }
+.desk-record-table tbody tr:is(:hover, :focus-within) { background: var(--desk-bg); }
+.desk-record-table tbody th { font-weight: 600; }
+.desk-record-table th a { display: block; color: var(--desk-forest); padding-block: .25rem; }
+.desk-record-table th a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .15em; }
+.desk-record-table small, .desk-record-table time {
+  display: block;
+  color: var(--desk-muted);
+  font-size: max(13px, .875rem);
+  font-weight: 400;
+}
+.desk-record-table time + small { color: var(--desk-ink); font-weight: 600; }
+.desk-record-table .desk-badge { display: inline-block; font-size: max(13px, .875rem); }
+@media (max-width: 550px) {
+  .desk-record-table th, .desk-record-table td { padding-inline: .4rem; }
+  .desk-record-table :is(td, th):first-child { padding-inline-start: .7rem; }
+  .desk-record-table :is(td, th):last-child { padding-inline-end: .7rem; }
+  .desk-record-table th:first-child { width: 40%; }
+}

@@ -42,9 +42,20 @@ export function EditingLanguage() {
 
 export function PublishingGuide() {
   const {collectionSlug, hasPublishedDoc, id, unpublishedVersionCount} = useDocumentInfo()
+  const {drawerSlug} = useDocumentDrawerContext()
   const slug = useFormFields(([fields])=>fields.slug?.value)
   const modified = useFormModified()
   const zh = useTranslation().i18n.language === 'zh-TW'
+  if (collectionSlug === 'pages' && !drawerSlug) {
+    if (!id) return <aside className="publishing-guide page-first-draft">
+      <EditingLanguage />
+      <p>{zh ? '選擇版型並輸入頁面名稱，再按「儲存草稿」開始編輯。' : 'Choose a layout and enter a page name, then select Save draft to start editing.'}</p>
+    </aside>
+    if (slug === 'about' || slug === 'contact') return <p className="page-section-note">
+      {zh ? '「關於我們」和「聯絡我們」顯示在同一頁。兩個區塊可分別編輯及發佈。' : 'About us and Contact share one page. Each section can be edited and published separately.'}
+    </p>
+    return null
+  }
   const status = modified ? (zh ? '尚有未儲存變更' : 'Unsaved changes')
     : !id ? (zh ? '尚未儲存' : 'New document')
     : !hasPublishedDoc ? (zh ? '私人草稿' : 'Private draft')

@@ -22,6 +22,14 @@ body:has(.reference-site) { background:#fff; color:#333; font-family:'Noto Sans 
 }
 .preview-banner:has(+ .reference-site) + .reference-site { padding-bottom:calc(3.75rem + env(safe-area-inset-bottom)); }
 .reference-site p { color:inherit; white-space:normal; }
+.reference-site h1[data-headline-typing] { position:relative; }
+.reference-site .headline-type-visual { display:none; position:absolute; inset:0; pointer-events:none; user-select:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .reference-site h1:has(.headline-type-active) .headline-type-source { opacity:0; }
+  .reference-site h1:has(.headline-type-active) .headline-type-visual { display:block; }
+  .reference-site .headline-type-active::after { content:'|'; position:absolute; font-weight:400; animation:headline-type-caret .7s step-end infinite; }
+}
+@keyframes headline-type-caret { 50% { opacity:0; } }
 .reference-site .container { margin:0 auto; }
 .reference-site .contact-form button { font:inherit; }
 .reference-site a:focus-visible,.reference-site button:focus-visible { outline:2px solid #147487; outline-offset:4px; }

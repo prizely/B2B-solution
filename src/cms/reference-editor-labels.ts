@@ -1,13 +1,18 @@
 import {parseHTML} from 'linkedom'
 import type {ReferenceEdit} from '../content/reference/editing'
 import {referenceMarker} from '../content/reference/routes'
+import {headlineEntryKey} from '../content/reference/headline-animation'
 
-export type EditorSlot = {sectionID: string; section: string; label: string}
+export type EditorSlot = {sectionID: string; section: string; label: string; showTextExcerpt?: true; supportsTyping?: true}
 export type EditorSlots = Record<string, EditorSlot>
 
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value))
 const tokens = /\{\{refedit:([A-Za-z0-9_-]+:(?:text|image|link)-[1-9]\d*):value\}\}/g
-const shortText = (value: string) => value.replace(/\s+/g, ' ').trim().slice(0, 52)
+const shortText = (value: string) => {
+  const text = value.replace(/\s+/g, ' ').trim()
+  const chars = Array.from(text)
+  return chars.length > 48 ? chars.slice(0, 47).join('') + '…' : text
+}
 
 /** Derive display names from the actual saved layout. The stored entry keys and public HTML never change. */
 export function describeEditorSlots(data: Record<string, unknown>, chinese: boolean): EditorSlots {
@@ -40,8 +45,12 @@ export function describeEditorSlots(data: Record<string, unknown>, chinese: bool
     ['nav', tr('Navigation', '導覽選單')],
   ]
 
+  let foundHeadline = false
   for (const markup of parts) {
     const {document} = parseHTML(markup)
+    const heading = document.querySelector('h1')
+    const typingKey = data.slug === 'home' && !foundHeadline ? headlineEntryKey(heading) : undefined
+    if (heading) foundHeadline = true
     function describe(key: string, element: Element) {
       const entry = byKey.get(key)
       if (!entry || result[key]) return
@@ -61,8 +70,10 @@ export function describeEditorSlots(data: Record<string, unknown>, chinese: bool
         label = element.closest('.starter-hero') ? tr('Cover image', '封面圖片') : tr('Image', '圖片')
         if (entry.alt) label += ' · ' + shortText(entry.alt)
       } else if (anchor) {
-        label = entry.kind === 'link' ? tr('Link destination', '連結目的地') : tr('Link text', '連結文字')
-        if (linkCaption) label += ' · ' + linkCaption
+        const isButton = anchor.matches('.starter-action, .button, [role="button"]')
+        if (isButton) label = entry.kind === 'link' ? tr('Button link', '按鈕連結') : tr('Button text', '按鈕文字')
+        else label = entry.kind === 'link' ? tr('Link address', '連結網址') : tr('Link text', '連結文字')
+        if (linkCaption) label = linkCaption + ' · ' + label
       } else if (element.closest('h1')) label = tr('Headline', '主標題')
       else if (element.closest('h2,h3,h4,h5,h6')) label = tr('Section heading','區塊標題')
       else if (element.closest('.starter-hero p')) label = tr('Introduction', '介紹文字')
@@ -76,6 +87,8 @@ export function describeEditorSlots(data: Record<string, unknown>, chinese: bool
       group.labels.set(label, occurrence)
       if (occurrence > 1) label += ' (' + occurrence + ')'
       result[key] = {sectionID: group.sectionID, section: group.section, label}
+      if (entry.kind === 'text' && !anchor) result[key].showTextExcerpt = true
+      if (key === typingKey) result[key].supportsTyping = true
     }
     function visit(node: Node) {
       if (node.nodeType === 3 && node.parentElement) {
@@ -89,6 +102,16 @@ export function describeEditorSlots(data: Record<string, unknown>, chinese: bool
       for (const child of node.childNodes) visit(child)
     }
     visit(document)
+  }
+  // A saved entry can outlive its original section. Keep it editable with a
+  // readable label even when the imported layout no longer identifies its role.
+  const counts = {text: 0, image: 0, link: 0}
+  for (const [key, entry] of byKey) {
+    if (result[key] || !Object.hasOwn(counts, entry.kind)) continue
+    const number = ++counts[entry.kind]
+    const label = {text: tr('Text', '文字'), image: tr('Image', '圖片'), link: tr('Link address', '連結網址')}[entry.kind]
+    result[key] = {sectionID: 'other', section: tr('Other content', '其他內容'), label: label + ' ' + number}
+    if (entry.kind === 'text') result[key].showTextExcerpt = true
   }
   return result
 }

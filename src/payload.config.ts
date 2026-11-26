@@ -15,14 +15,32 @@ import {payloadSecret,serverURL} from './lib/runtime'
 export default buildConfig({
   secret:payloadSecret(process.env),
   serverURL:serverURL(process.env),
-  i18n: {supportedLanguages: {en, 'zh-TW': zhTw}, fallbackLanguage: 'zh-TW'},
+  i18n: {
+    supportedLanguages: {en, 'zh-TW': zhTw}, fallbackLanguage: 'zh-TW',
+    translations: {
+      en: {general: {payloadSettings: 'Preferences', adminTheme: 'Appearance', automatic: 'Use device setting'}},
+      'zh-TW': {general: {payloadSettings: '偏好設定', adminTheme: '外觀', automatic: '跟隨裝置'}},
+    },
+  },
   admin: {
     user: 'users',
-    theme: 'light',
+    theme: 'all',
     importMap: {baseDir: path.resolve(process.cwd(), 'src')},
     components: {
-      actions: ['/cms/WorkspaceLanguage#WorkspaceLanguage'],
-      views: {dashboard: {Component: '/cms/MarketingDashboard#MarketingDashboard'}},
+      graphics: {
+        Logo: '/cms/DashboardNavigation#NoLogo',
+        Icon: '/cms/DashboardNavigation#DashboardLabel',
+      },
+      providers: ['/cms/WorkspaceAppearance#FollowDeviceAppearance'],
+      actions: ['/cms/WorkspaceLanguage#WorkspaceLanguage', '/cms/WorkspaceAppearance#WorkspaceAppearance'],
+      beforeNavLinks: ['/cms/DashboardNavigation#WorkspaceLinks'],
+      views: {
+        dashboard: {Component: '/cms/EditorHome#EditorHome'},
+        marketing: {
+          path: '/marketing', exact: true, Component: '/cms/MarketingDashboard#MarketingDashboard',
+          meta: {title: 'Marketing', description: '', keywords: [], openGraph: {title: 'Marketing'}},
+        },
+      },
     },
     livePreview: {
       collections: ['pages', 'site-settings', 'website-events', 'solutions', 'news', 'events', 'careers'],
@@ -35,7 +53,12 @@ export default buildConfig({
         ? `${serverURL(process.env)}/api/preview?${new URLSearchParams({collection: collectionConfig.slug, id: String(data.id), locale: locale.code})}`
         : undefined,
     },
-    meta: {titleSuffix: ' | Content Studio'},
+    meta: {
+      titleSuffix: '',
+      icons: [],
+      defaultOGImageType: 'off',
+      openGraph: {siteName: '', description: ''},
+    },
   },
   localization:{locales:[{label:'繁體中文',code:'zh-Hant'},{label:'English',code:'en'}],defaultLocale:'zh-Hant',fallback:false},
   db:postgresAdapter({pool:{connectionString:process.env.DATABASE_URL},push:process.env.PAYLOAD_DB_PUSH==='true',migrationDir:path.resolve(process.cwd(),'src/migrations')}),

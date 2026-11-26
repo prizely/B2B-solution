@@ -12,6 +12,9 @@ import {validateReferenceEditor, type ReferenceEdit, type ReferenceEditorValue} 
 import {mediaUrl} from '../content/model'
 import {selectedMediaURL} from './media-url'
 import type {EditorSlots} from './reference-editor-labels'
+import {CanvasWorkspace} from './CanvasWorkspace'
+import {HeadlineAnimationControl} from './HeadlineAnimationControl'
+import type {CanvasDocument} from './editor-canvas-document'
 
 function useCopy() {
   const chinese = useTranslation().i18n.language.startsWith('zh')
@@ -25,8 +28,10 @@ function MediaPicker({value, onSelect, readOnly}: {value: string; onSelect: (url
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const request = useRef<AbortController | null>(null)
+  const currentSelect = useRef(onSelect)
+  useEffect(() => { currentSelect.current = onSelect }, [onSelect])
   useEffect(() => () => request.current?.abort(), [])
-  return <>
+  return <div data-editor-media-picker="" aria-busy={loading} data-image-error={error ? '' : undefined}>
     {mediaUrl(value) && <Image key={value} src={value} alt="" width={200} height={100} unoptimized referrerPolicy="no-referrer"
       style={{display: 'block', width: 'auto', maxWidth: '100%', height: 'auto', maxHeight: 140, objectFit: 'contain', objectPosition: 'left', marginBlock: '.5rem'}}
       onError={event => { event.currentTarget.style.display = 'none' }} />}
@@ -47,7 +52,7 @@ function MediaPicker({value, onSelect, readOnly}: {value: string; onSelect: (url
             if (!response.ok) throw new Error('Media unavailable')
             return response.json()
           })
-          if (!controller.signal.aborted) onSelect(url)
+          if (!controller.signal.aborted) currentSelect.current(url)
         } catch {
           if (!controller.signal.aborted) setError(tr('This image could not be loaded. Choose it again or enter its web address.', '無法載入圖片。請重新選擇圖片，或輸入圖片網址。'))
         } finally {
@@ -56,7 +61,7 @@ function MediaPicker({value, onSelect, readOnly}: {value: string; onSelect: (url
       }} />
     </>}
     {error && <Banner type="error">{error}</Banner>}
-  </>
+  </div>
 }
 
 export const LogoURLField: TextFieldClientComponent = props => {
@@ -127,10 +132,13 @@ function EditorFrame({props, titleId, showError, errorMessage, children}: {
   </div>
 }
 
-export function ReferenceEditorField(props: JSONFieldClientProps & {slots: EditorSlots}) {
-  const {path, field, validate, slots} = props
+export function ReferenceEditorField(props: JSONFieldClientProps & {
+  slots: EditorSlots; canvas?: CanvasDocument; pagesPanel?: ReactNode; canvasKey?: string; canvasUnavailable?: boolean
+}) {
+  const {path, field, validate, slots, canvas, pagesPanel} = props
   const {getDataByPath} = useForm()
   const tr = useCopy()
+  const zh = useTranslation().i18n.language.startsWith('zh')
   const nativeValidate = useCallback<Validate>((value, options) => {
     if (value != null) {
       const validation = validateReferenceEditor(value)
@@ -154,12 +162,13 @@ export function ReferenceEditorField(props: JSONFieldClientProps & {slots: Edito
   const readOnly = Boolean(props.readOnly || field.admin?.readOnly || disabled)
   const content = readableContent(value) ? value : undefined
 
-  const update = (key: string, property: 'value' | 'alt' | 'title', text: string) => {
+  const update = useCallback((key: string, property: 'value' | 'alt' | 'title' | 'animation', text?: string) => {
     // The image drawer can resolve after the editor has made another field change.
     const current = getDataByPath<ReferenceEditorValue>(path)
     if (readOnly || !readableContent(current)) return
     setValue({...current, entries: current.entries.map(entry => entry.key === key ? {...entry, [property]: text} : entry)})
-  }
+  }, [getDataByPath, path, readOnly, setValue])
+  const editText = useCallback((key: string, text: string) => update(key, 'value', text), [update])
   const groups = new Map<string, {label: string; entries: {entry: ReferenceEdit; index: number; label: string}[]}>()
   content?.entries.forEach((entry, index) => {
     const presentation = slots[entry.key]
@@ -169,43 +178,54 @@ export function ReferenceEditorField(props: JSONFieldClientProps & {slots: Edito
     groups.set(id, group)
   })
 
+  function renderEntry(entry: ReferenceEdit, index: number, label: string) {
+    const inputPath = `${path}.__editor_${instanceId}.${index}`
+    return <div key={entry.key} style={{marginBlock: 'var(--base)'}}>
+      {entry.kind === 'text' && <TextareaInput
+        path={`${inputPath}.value`} Label={inputLabel(`${inputPath}.value`, label)} value={entry.value}
+        rows={entry.value.length > 100 ? 4 : 2} readOnly={readOnly} Error={null}
+        onChange={(event: ChangeEvent<HTMLTextAreaElement>) => update(entry.key, 'value', event.target.value)} />}
+      {slots[entry.key]?.supportsTyping && <HeadlineAnimationControl checked={entry.animation === 'typing'}
+        zh={zh} disabled={readOnly} onChange={enabled => update(entry.key, 'animation', enabled ? 'typing' : undefined)} />}
+      {entry.kind === 'link' && <TextInput
+        path={`${inputPath}.value`} Label={inputLabel(`${inputPath}.value`, label)} value={entry.value}
+        readOnly={readOnly} Error={null}
+        description={tr('Enter a website address, a page path, a phone link or an email link.', '可填網頁網址、站內路徑、電話或電郵連結。')}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => update(entry.key, 'value', event.target.value)} />}
+      {entry.kind === 'image' && <fieldset style={{margin: 0, padding: '0.75rem', border: '1px solid var(--theme-border-color)'}}>
+        <legend>{label}</legend>
+        <MediaPicker value={entry.value} readOnly={readOnly} onSelect={url => update(entry.key, 'value', url)} />
+        <TextInput path={`${inputPath}.alt`} Label={inputLabel(`${inputPath}.alt`, tr('Image description', '圖片說明'))}
+          value={entry.alt ?? ''} readOnly={readOnly} Error={null}
+          description={tr('Describe the image for readers who cannot see it. Leave decorative images empty.', '請為無法看見圖片的訪客描述圖片。裝飾用圖片可留空。')}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => update(entry.key, 'alt', event.target.value)} />
+        <Details label={tr('Image address and optional title','圖片網址與選填標題')}>
+          <TextInput path={`${inputPath}.value`} Label={inputLabel(`${inputPath}.value`, tr('Image address','圖片網址'))}
+            value={entry.value} readOnly={readOnly} Error={null}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => update(entry.key, 'value', event.target.value)} />
+          <TextInput path={`${inputPath}.title`} Label={inputLabel(`${inputPath}.title`, tr('Image title (optional)','圖片標題（選填）'))}
+            value={entry.title ?? ''} readOnly={readOnly} Error={null}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => update(entry.key, 'title', event.target.value)} />
+        </Details>
+      </fieldset>}
+    </div>
+  }
+
   return <EditorFrame props={props} titleId={`${instanceId}-label`} showError={showError} errorMessage={errorMessage}>
     {!content && <Banner type={value == null ? 'info' : 'error'}>
       {value == null ? tr('There are no fields to edit in this layout.', '這個版面沒有可編輯的欄位。')
         : tr('The fields could not be loaded. Refresh this page to try again.', '無法載入欄位，請重新整理後再試。')}
     </Banner>}
     {content?.entries.length === 0 && <Banner type="info">{tr('There is no text, image or link to edit in this layout.', '這個版面沒有可編輯的文字、圖片或連結。')}</Banner>}
-    {Array.from(groups, ([id, group], groupIndex) => <Details key={id} label={group.label} initiallyOpen={groupIndex === 0}>
-      {group.entries.map(({entry, index, label}) => {
-        const inputPath = `${path}.__editor_${instanceId}.${index}`
-        return <div key={entry.key} style={{marginBlock: 'var(--base)'}}>
-          {entry.kind === 'text' && <TextareaInput
-            path={`${inputPath}.value`} Label={inputLabel(`${inputPath}.value`, label)} value={entry.value}
-            rows={entry.value.length > 100 ? 4 : 2} readOnly={readOnly} Error={null}
-            onChange={(event: ChangeEvent<HTMLTextAreaElement>) => update(entry.key, 'value', event.target.value)} />}
-          {entry.kind === 'link' && <TextInput
-            path={`${inputPath}.value`} Label={inputLabel(`${inputPath}.value`, label)} value={entry.value}
-            readOnly={readOnly} Error={null}
-            description={tr('Enter a website address, a page path, a phone link or an email link.', '可填網頁網址、站內路徑、電話或電郵連結。')}
-            onChange={(event: ChangeEvent<HTMLInputElement>) => update(entry.key, 'value', event.target.value)} />}
-          {entry.kind === 'image' && <fieldset style={{margin: 0, padding: '0.75rem', border: '1px solid var(--theme-border-color)'}}>
-            <legend>{label}</legend>
-            <MediaPicker value={entry.value} readOnly={readOnly} onSelect={url => update(entry.key, 'value', url)} />
-            <TextInput path={`${inputPath}.alt`} Label={inputLabel(`${inputPath}.alt`, tr('Image description', '圖片說明'))}
-              value={entry.alt ?? ''} readOnly={readOnly} Error={null}
-              description={tr('Describe the image for readers who cannot see it. Leave decorative images empty.', '請為無法看見圖片的訪客描述圖片。裝飾用圖片可留空。')}
-              onChange={(event: ChangeEvent<HTMLInputElement>) => update(entry.key, 'alt', event.target.value)} />
-            <Details label={tr('Image address and optional title','圖片網址與選填標題')}>
-              <TextInput path={`${inputPath}.value`} Label={inputLabel(`${inputPath}.value`, tr('Image address','圖片網址'))}
-                value={entry.value} readOnly={readOnly} Error={null}
-                onChange={(event: ChangeEvent<HTMLInputElement>) => update(entry.key, 'value', event.target.value)} />
-              <TextInput path={`${inputPath}.title`} Label={inputLabel(`${inputPath}.title`, tr('Image title (optional)','圖片標題（選填）'))}
-                value={entry.title ?? ''} readOnly={readOnly} Error={null}
-                onChange={(event: ChangeEvent<HTMLInputElement>) => update(entry.key, 'title', event.target.value)} />
-            </Details>
-          </fieldset>}
-        </div>
-      })}
+    {props.canvasUnavailable && <Banner type="info">{tr('The canvas could not open. You can still edit the fields below.', '無法開啟畫布，仍可使用下方欄位編輯。')}</Banner>}
+    {canvas && content ? <CanvasWorkspace key={props.canvasKey} canvas={canvas} pagesPanel={pagesPanel} entries={content.entries}
+      slots={slots} readOnly={readOnly} zh={zh} edit={editText}
+      controls={key => {
+        const index = content.entries.findIndex(entry => entry.key === key)
+        const entry = content.entries[index]
+        return entry ? renderEntry(entry, index, slots[key]?.label || entry.label) : null
+      }} /> : Array.from(groups, ([id, group], groupIndex) => <Details key={id} label={group.label} initiallyOpen={groupIndex === 0}>
+      {group.entries.map(({entry, index, label}) => renderEntry(entry, index, label))}
     </Details>)}
   </EditorFrame>
 }

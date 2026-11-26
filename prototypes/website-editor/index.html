@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Website editor · Prototype</title>
+  <link rel="stylesheet" href="editor.css">
+  <script src="editor.js" defer></script>
+</head>
+<body>
+  <header>
+    <strong>Website editor</strong>
+    <span id="status" role="status">Local demo</span>
+    <div class="actions">
+      <button id="preview" aria-pressed="false">Preview</button>
+      <button id="publish" class="primary">Publish demo</button>
+    </div>
+  </header>
+  <main>
+    <div class="stage">
+      <div class="size-controls" role="group" aria-label="Page width">
+        <button id="desktop" aria-pressed="true">Desktop</button>
+        <button id="phone" aria-pressed="false">Phone</button>
+      </div>
+      <article aria-label="Website page">
+        <div class="page-nav"><span>Home</span><span>About us</span></div>
+        <section class="hero">
+          <h1 id="headline" contenteditable="plaintext-only" aria-label="Page headline" data-empty="Add a headline"></h1>
+          <button id="image-slot" aria-label="Edit page photo"><img id="photo" hidden alt=""><span id="placeholder">Add a photo</span></button>
+        </section>
+      </article>
+    </div>
+    <aside aria-label="Page tools">
+      <nav aria-label="Editor panel">
+        <button id="edit" aria-pressed="true">Edit</button>
+        <button id="pages" aria-pressed="false">Pages</button>
+      </nav>
+      <div id="edit-panel">
+        <label for="heading-input">Headline</label>
+        <textarea id="heading-input" rows="3"></textarea>
+        <label for="file">Page photo</label>
+        <input type="file" id="file" accept="image/png,image/jpeg,image/webp">
+        <label for="alt">Image description</label>
+        <input id="alt">
+        <button id="remove" hidden>Remove photo</button>
+      </div>
+      <div id="page-panel" hidden>
+        <button data-page="home" aria-current="page">Home</button>
+        <button data-page="about">About us</button>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>

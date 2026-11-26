@@ -7,6 +7,7 @@ export type ReferenceEdit = {
   value:string
   alt?:string
   title?:string
+  animation?:'typing'
 }
 export type ReferenceEditorValue = {version:1;entries:ReferenceEdit[]}
 
@@ -37,6 +38,7 @@ export function validateReferenceEditor(value:unknown,markup?:string):true|strin
     if(typeof entry.key!=='string'||!keyPattern.test(entry.key))return `${prefix} has an invalid key.`
     if(entries.has(entry.key))return `${prefix} repeats an existing key.`
     if(!['text','image','link'].includes(entry.kind)||keyPattern.exec(entry.key)?.[1]!==entry.kind)return `${prefix} has an invalid content type.`
+    if(entry.animation!==undefined&&(entry.kind!=='text'||entry.animation!=='typing'))return `${prefix} has an invalid text animation.`
     if(typeof entry.label!=='string'||!entry.label.trim()||entry.label.length>300)return `${prefix} needs a label of at most 300 characters.`
     if(typeof entry.value!=='string'||entry.value.length>(entry.kind==='text'?50000:4096))return `${prefix} has an invalid or excessively long value.`
     // Spaces are valid in captured telephone numbers and image filenames, but

@@ -2,6 +2,7 @@ import type { Access, CollectionConfig, Field, TextField, CollectionBeforeChange
 import {ValidationError} from 'payload'
 import {adminText} from './admin-language'
 import {createTemplatePage,initialiseTemplateTranslation} from './page-template'
+import {checkPageRevision, returnPageRevision, serializePageUpdate} from './page-revision'
 import {serverURL} from '../lib/runtime'
 import {canCreateSiteSettings,contentIntegrityAfterError,ensureSiteSettingsSingleton,preventSiteSettingsDeletion,protectPageSlug,siteSettingsSingletonField} from './content-integrity'
 import {prepareReferencePage,prepareReferenceSettings} from './reference-content'
@@ -16,6 +17,14 @@ const imageFields: Field[] = [{name:'image',type:'upload',relationTo:'media'},te
 const itemFields: Field[] = [text('title'),{name:'body',type:'textarea'},text('value'),text('href'),...imageFields,{name:'visible',type:'checkbox',defaultValue:true}]
 const referenceSettings=(data:Record<string,unknown>)=>(data.ui as Record<string,unknown>|undefined)?.referenceMode==='true'
 const referencePage=(data:Record<string,unknown>)=>Array.isArray(data.sections)&&data.sections.some(section=>section?.eyebrow===referenceMarker)
+const sectionLayouts = [
+  {value: 'hero', label: adminText('Introductory banner', '頁首介紹')},
+  {value: 'split', label: adminText('Text beside an image', '圖文並排')},
+  {value: 'stats', label: adminText('Key figures', '重點數據')},
+  {value: 'partners', label: adminText('Partner list', '合作夥伴名單')},
+  {value: 'faq', label: adminText('Questions and answers', '常見問答')},
+  {value: 'team', label: adminText('Team members', '團隊成員')},
+]
 const legacySetting=<T extends Field>(field:T):T=>({...field,admin:{...field.admin,condition:(data:Record<string,unknown>)=>!referenceSettings(data)}} as T)
 const editorField=(label:ReturnType<typeof adminText>,description:ReturnType<typeof adminText>,condition:(data:Record<string,unknown>)=>boolean):Field=>({name:'referenceContent',label,type:'json',localized:true,validate:value=>value==null?true:validateReferenceEditor(value),admin:{condition,description,disableListColumn:true,disableListFilter:true,components:{Field:'/cms/ReferenceEditor#ReferenceEditor'}}})
 export const publishingGuide = (): Field => ({name:'publishingGuide',type:'ui',admin:{disableListColumn:true,components:{Field:'/cms/PagePublishing#PublishingGuide'}}})
@@ -71,15 +80,22 @@ settings.hooks={...settings.hooks,beforeValidate:[ensureSiteSettingsSingleton,pr
 export const pages = contentBase('pages',[
   publishingGuide(),
   {name:'pageTemplate',label:adminText('Page layout','頁面版型'),type:'select',virtual:true,options:['illustrated','article'],admin:{condition:(data,_siblings,{operation})=>operation==='create'&&!referencePage(data),disableListColumn:true,disableListFilter:true,components:{Field:'/cms/PagePublishing#PageTemplateChoice'}}},
-  {...text('title',true,true),label:adminText('Page name','頁面名稱'),admin:{description:adminText('Shown in the page list and browser tab. After saving a draft, edit the headline under Page content.','顯示於頁面清單與瀏覽器分頁。儲存草稿後，可在「頁面內容」修改訪客看到的標題。')}},
-  {...text('slug',false,true),label:adminText('Page address','頁面網址'),unique:true,index:true,admin:{position:'sidebar',description:adminText('New templates can use an automatic address. After the first save, the address is permanent.','新頁面可使用自動產生的網址。首次儲存後網址即固定。'),components:{Field:'/cms/ReferenceEditorField#PageSlugField'}}},
-  {name:'description',label:adminText('Search description','搜尋結果摘要'),type:'textarea',localized:true},
   editorField(adminText('Page content','頁面內容'),adminText('Choose the part of this page you want to change.','請選擇想修改的頁面內容。'),referencePage),
-  {name:'sections',type:'array',localized:true,admin:{condition:data=>!referencePage(data)&&!data.pageTemplate},fields:[{name:'kind',type:'select',required:true,options:['hero','split','stats','partners','faq','team']},text('title'),text('eyebrow'),{name:'body',type:'textarea',maxLength:300000,admin:{description:'Section text or imported reference layout HTML. Scripts and unsafe markup are removed before display.'}},...imageFields,text('ctaLabel'),text('ctaHref'),{name:'reverse',type:'checkbox'},{name:'visible',type:'checkbox',defaultValue:true},{name:'items',type:'array',fields:itemFields}]}
+  {...text('title',true,true),label:adminText('Page name','頁面名稱'),admin:{description:adminText('Shown in the page list and browser tab. After saving a draft, edit the headline under Page content.','顯示於頁面清單與瀏覽器分頁。儲存草稿後，可在「頁面內容」修改訪客看到的標題。')}},
+  {...text('slug',false,true),label:adminText('Page address','頁面網址'),unique:true,index:true,admin:{description:adminText('New templates can use an automatic address. After the first save, the address is permanent.','新頁面可使用自動產生的網址。首次儲存後網址即固定。'),components:{Field:'/cms/ReferenceEditorField#PageSlugField'}}},
+  {name:'description',label:adminText('Search description','搜尋結果摘要'),type:'textarea',localized:true},
+  {name:'sections',label:adminText('Page sections','頁面區塊'),type:'array',localized:true,admin:{condition:data=>!referencePage(data)&&!data.pageTemplate},fields:[
+    {name:'kind',label:adminText('Section layout','區塊版面'),type:'select',required:true,options:sectionLayouts},
+    {...text('title'),label:adminText('Heading','標題')},{...text('eyebrow'),label:adminText('Text above the heading','標題上方的小標')},
+    {name:'body',label:adminText('Section text','區塊內文'),type:'textarea',maxLength:300000},...imageFields,
+    {...text('ctaLabel'),label:adminText('Button text','按鈕文字')},{...text('ctaHref'),label:adminText('Button link','按鈕連結')},
+    {name:'reverse',label:adminText('Reverse the layout','左右對調'),type:'checkbox'},
+    {name:'visible',label:adminText('Show on the website','在網站上顯示'),type:'checkbox',defaultValue:true},
+    {name:'items',label:adminText('Items in this section','區塊項目'),type:'array',fields:itemFields}]}
 ])
 pages.labels={singular:adminText('Page','網站頁面'),plural:adminText('Pages','網站頁面')}
-pages.admin={...pages.admin,group:adminText('Website content','網站內容'),hideAPIURL:true,defaultColumns:['title','_status','updatedAt'],description:adminText('Choose a page by name, or create one from a template.','依名稱選擇頁面，或使用版型建立新頁面。')}
-pages.hooks={...pages.hooks,beforeValidate:[createTemplatePage,protectPageSlug,prepareReferencePage],beforeChange:[protectPageSlug,protectExistingWebsiteEvent,prepareReferencePage,bilingual],afterChange:[initialiseTemplateTranslation],afterError:[contentIntegrityAfterError]}
+pages.admin={...pages.admin,group:adminText('Website content','網站內容'),hideAPIURL:true,components:{edit:{beforeDocumentControls:['/cms/PageDraftToolbar#PageDraftToolbar']},views:{edit:{livePreview:{Component:'/cms/PageDraftToolbar#PagePreviewWindow'}}}},defaultColumns:['title','_status','updatedAt'],listSearchableFields:['title','slug'],description:adminText('Choose a page by name, or create one from a template.','依名稱選擇頁面，或使用版型建立新頁面。')}
+pages.hooks={...pages.hooks,beforeOperation:[serializePageUpdate],beforeValidate:[checkPageRevision,createTemplatePage,protectPageSlug,prepareReferencePage],beforeChange:[protectPageSlug,protectExistingWebsiteEvent,prepareReferencePage,bilingual],afterChange:[initialiseTemplateTranslation,returnPageRevision],afterError:[contentIntegrityAfterError]}
 const collectionNames = (singular:string, plural:string, chinese:string) => ({
   singular:adminText(singular,chinese), plural:adminText(plural,chinese),
 })
@@ -98,14 +114,14 @@ export function entryCollection(slug:string):CollectionConfig { const collection
 export const users:CollectionConfig={slug:'users',labels:collectionNames('User','Users','使用者'),auth:{tokenExpiration:7200,maxLoginAttempts:5,lockTime:600000,cookies:{secure:process.env.NODE_ENV==='production'&&serverURL(process.env).startsWith('https://')}},admin:{useAsTitle:'email',group:adminText('Administration','系統管理')},access:{read:adminOnly,create:()=>false,update:adminOnly,delete:()=>false},fields:[]}
 export const media:CollectionConfig={slug:'media',
   labels:{singular:adminText('Image','圖片'),plural:adminText('Media library','媒體素材庫')},
-  admin:{group:adminText('Website content','網站內容'),hideAPIURL:true,description:adminText('Upload a JPEG, PNG or WebP image up to 10 MB. Then choose it from the page editor.','上傳 10 MB 以內的 JPEG、PNG 或 WebP 圖片，再到頁面編輯器選用。')},
+  admin:{group:adminText('Website content','網站內容'),hideAPIURL:true,defaultColumns:['filename','alt','updatedAt'],listSearchableFields:['filename','alt','caption'],description:adminText('Upload a JPEG, PNG or WebP image up to 10 MB. Then choose it from the page editor.','上傳 10 MB 以內的 JPEG、PNG 或 WebP 圖片，再到頁面編輯器選用。')},
   access:{read:()=>true,create:adminOnly,update:adminOnly,delete:adminOnly},upload:{staticDir:process.env.MEDIA_DIR || './media',mimeTypes:['image/jpeg','image/png','image/webp'],imageSizes:[{name:'card',width:800},{name:'hero',width:1600}]},
   fields:[editingLanguage(),{...text('alt',true),label:adminText('Image description','圖片說明')},{...text('caption',true),label:adminText('Caption','圖說')}]}
 export const inquiries:CollectionConfig={slug:'inquiries',
   labels:{singular:adminText('Inquiry','客戶詢問'),plural:adminText('Inquiry inbox','詢問收件匣')},
   admin:{useAsTitle:'name',group:adminText('Marketing','行銷工作台'),hideAPIURL:true,
     description:adminText('Messages from the website contact form. Open one to update its status or add an internal note.','來自網站聯絡表單的訊息。選擇一筆詢問即可更新進度或填寫內部備註。'),
-    listSearchableFields:['organisation','email'],defaultColumns:['name','organisation','email','status','createdAt']},
+    listSearchableFields:['name','organisation','email'],defaultColumns:['name','organisation','status','email','createdAt']},
   access:{read:adminOnly,create:()=>false,update:adminOnly,delete:adminOnly},fields:[
   {...text('submissionId',false,true),unique:true,index:true,admin:{hidden:true}},
   {...text('name',false,true),label:adminText('Contact name','聯絡人')},{...text('organisation',false,true),label:adminText('Organization','機構名稱')},
