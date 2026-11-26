@@ -1,3 +1,4 @@
+param([switch]$StartExisting)
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 $pgBin = if ($env:POSTGRES_BIN) { $env:POSTGRES_BIN } else { Join-Path $env:ProgramFiles 'PostgreSQL\18\bin' }
@@ -7,6 +8,39 @@ $envFile = Join-Path $project '.env.local'
 $passwordFile = Join-Path $localDir 'owner-password'
 $dbHost = '127.0.0.1'
 $dbPort = 55432
+function Start-ProjectDatabase {
+  & "$pgBin\pg_ctl.exe" -D $dataDir status *> $null
+  $statusCode = $LASTEXITCODE
+  if ($statusCode -eq 3) {
+    Write-Host "Starting the project database on port $dbPort..."
+    $pgProcess = Start-Process -FilePath "$pgBin\pg_ctl.exe" -ArgumentList @('-D', ('"' + $dataDir + '"'), '-l', ('"' + (Join-Path $localDir 'postgres.log') + '"'), '-o', ('"-p ' + $dbPort + ' -h 127.0.0.1"'), '-w', 'start') -WindowStyle Hidden -PassThru
+    $pgProcess.WaitForExit()
+    if ($pgProcess.ExitCode -ne 0) {
+      # Another launcher may have started this same data directory in the meantime.
+      & "$pgBin\pg_ctl.exe" -D $dataDir status *> $null
+      if ($LASTEXITCODE -ne 0) { throw 'Database start failed; inspect .local/postgres.log.' }
+    }
+  } elseif ($statusCode -ne 0) {
+    throw 'Unable to inspect the local PostgreSQL cluster; inspect .local/postgres.log.'
+  }
+}
+if ($StartExisting) {
+  # A separately managed PostgreSQL can also be serving this endpoint.
+  & "$pgBin\pg_isready.exe" -q -h 127.0.0.1 -p $dbPort -t 2
+  if ($LASTEXITCODE -eq 0) { exit 0 }
+  if (!(Test-Path -LiteralPath (Join-Path $dataDir 'PG_VERSION') -PathType Leaf)) {
+    throw 'The project database has not been initialized. Run db:local first.'
+  }
+  Start-ProjectDatabase
+  # A postmaster can have a PID while still replaying its recovery log.
+  $deadline = [DateTime]::UtcNow.AddSeconds(60)
+  do {
+    & "$pgBin\pg_isready.exe" -q -h 127.0.0.1 -p $dbPort -t 2
+    if ($LASTEXITCODE -eq 0) { exit 0 }
+    Start-Sleep -Milliseconds 300
+  } while ([DateTime]::UtcNow -lt $deadline)
+  throw 'The project database did not become ready within 60 seconds. Check .local/postgres.log.'
+}
 function New-Secret([int]$length) {
   $bytes = New-Object byte[] $length
   $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
@@ -95,15 +129,7 @@ try {
     & "$pgBin\initdb.exe" -D $dataDir -U b2b_owner --encoding=UTF8 --locale=C --auth=scram-sha-256 "--pwfile=$passwordFile" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Database initialization failed.' }
   }
-  & "$pgBin\pg_ctl.exe" -D $dataDir status *> $null
-  $statusCode = $LASTEXITCODE
-  if ($statusCode -eq 3) {
-    $pgProcess = Start-Process -FilePath "$pgBin\pg_ctl.exe" -ArgumentList @('-D', ('"' + $dataDir + '"'), '-l', ('"' + (Join-Path $localDir 'postgres.log') + '"'), '-o', '"-p 55432 -h 127.0.0.1"', '-w', 'start') -WindowStyle Hidden -PassThru
-    $pgProcess.WaitForExit()
-    if ($pgProcess.ExitCode -ne 0) { throw 'Database start failed; inspect .local/postgres.log.' }
-  } elseif ($statusCode -ne 0) {
-    throw 'Unable to inspect the local PostgreSQL cluster; inspect .local/postgres.log.'
-  }
+  Start-ProjectDatabase
   $env:PGPASSWORD = $ownerPassword
   $serverDataDir = Invoke-PostgresQuery 'SHOW data_directory;' 'b2b_owner' 'postgres' 'Cannot connect to the managed local cluster with .local/owner-password.'
   if ([IO.Path]::GetFullPath($serverDataDir).TrimEnd([char[]]'\/') -ine [IO.Path]::GetFullPath($dataDir).TrimEnd([char[]]'\/')) {

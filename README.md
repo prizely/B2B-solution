@@ -16,7 +16,7 @@ Open PowerShell in the project folder and run the commands below. The installer 
 .\install-dependencies.bat run dev
 ```
 
-Open [the website](http://127.0.0.1:3000/en) or [the dashboard](http://127.0.0.1:3000/admin). On later starts run `db:local` and `dev`. Run `.\install-dependencies.bat check` to inspect the installed tools.
+Open [the website](http://127.0.0.1:3000/en) or [the dashboard](http://127.0.0.1:3000/admin). After the first setup, run `.\install-dependencies.bat run dev` or `pnpm dev`. On Windows this starts the project's existing database on port 55432 if needed and waits for it to accept connections before opening the website. If the database stops while the website is already running, use `pnpm db:local` and refresh the page.
 
 ## Manual local development
 
