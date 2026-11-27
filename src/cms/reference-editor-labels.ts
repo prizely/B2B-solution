@@ -3,7 +3,7 @@ import type {ReferenceEdit} from '../content/reference/editing'
 import {referenceMarker} from '../content/reference/routes'
 import {headlineEntryKey} from '../content/reference/headline-animation'
 
-export type EditorSlot = {sectionID: string; section: string; label: string; showTextExcerpt?: true; supportsTyping?: true}
+export type EditorSlot = {sectionID: string; section: string; label: string; showTextExcerpt?: true; supportsHeadlineEffects?: true}
 export type EditorSlots = Record<string, EditorSlot>
 
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value))
@@ -49,7 +49,7 @@ export function describeEditorSlots(data: Record<string, unknown>, chinese: bool
   for (const markup of parts) {
     const {document} = parseHTML(markup)
     const heading = document.querySelector('h1')
-    const typingKey = data.slug === 'home' && !foundHeadline ? headlineEntryKey(heading) : undefined
+    const effectKey = data.slug === 'home' && !foundHeadline ? headlineEntryKey(heading) : undefined
     if (heading) foundHeadline = true
     function describe(key: string, element: Element) {
       const entry = byKey.get(key)
@@ -88,7 +88,7 @@ export function describeEditorSlots(data: Record<string, unknown>, chinese: bool
       if (occurrence > 1) label += ' (' + occurrence + ')'
       result[key] = {sectionID: group.sectionID, section: group.section, label}
       if (entry.kind === 'text' && !anchor) result[key].showTextExcerpt = true
-      if (key === typingKey) result[key].supportsTyping = true
+      if (key === effectKey) result[key].supportsHeadlineEffects = true
     }
     function visit(node: Node) {
       if (node.nodeType === 3 && node.parentElement) {

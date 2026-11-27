@@ -28,6 +28,7 @@ const sectionLayouts = [
 const legacySetting=<T extends Field>(field:T):T=>({...field,admin:{...field.admin,condition:(data:Record<string,unknown>)=>!referenceSettings(data)}} as T)
 const editorField=(label:ReturnType<typeof adminText>,description:ReturnType<typeof adminText>,condition:(data:Record<string,unknown>)=>boolean):Field=>({name:'referenceContent',label,type:'json',localized:true,validate:value=>value==null?true:validateReferenceEditor(value),admin:{condition,description,disableListColumn:true,disableListFilter:true,components:{Field:'/cms/ReferenceEditor#ReferenceEditor'}}})
 export const publishingGuide = (): Field => ({name:'publishingGuide',type:'ui',admin:{disableListColumn:true,components:{Field:'/cms/PagePublishing#PublishingGuide'}}})
+export const nativeDraftActions = '/cms/NativeDraftChanges#NativeDraftChanges'
 const editingLanguage = (): Field => ({name:'editingLanguage',type:'ui',admin:{disableListColumn:true,components:{Field:'/cms/PagePublishing#EditingLanguage'}}})
 const bilingual: CollectionBeforeChangeHook = async ({data,originalDoc,req,collection}) => {
   if(data._status !== 'published') return data
@@ -75,7 +76,7 @@ export const settings = contentBase('site-settings',[
 settings.access={...settings.access,create:canCreateSiteSettings,delete:()=>false}
 settings.disableDuplicate=true
 settings.labels={singular:adminText('Site settings','網站資訊'),plural:adminText('Site settings','網站資訊')}
-settings.admin={...settings.admin,group:adminText('Website content','網站內容'),hideAPIURL:true,description:adminText('Update information shared across the website.','修改整個網站共用的資料。')}
+settings.admin={...settings.admin,group:adminText('Website content','網站內容'),hideAPIURL:true,components:{edit:{SaveDraftButton:nativeDraftActions}},description:adminText('Update information shared across the website.','修改整個網站共用的資料。')}
 settings.hooks={...settings.hooks,beforeValidate:[ensureSiteSettingsSingleton,prepareReferenceSettings],beforeChange:[ensureSiteSettingsSingleton,prepareReferenceSettings,bilingual],beforeDelete:[preventSiteSettingsDeletion],afterError:[contentIntegrityAfterError]}
 export const pages = contentBase('pages',[
   publishingGuide(),
@@ -94,7 +95,7 @@ export const pages = contentBase('pages',[
     {name:'items',label:adminText('Items in this section','區塊項目'),type:'array',fields:itemFields}]}
 ])
 pages.labels={singular:adminText('Page','網站頁面'),plural:adminText('Pages','網站頁面')}
-pages.admin={...pages.admin,group:adminText('Website content','網站內容'),hideAPIURL:true,components:{edit:{beforeDocumentControls:['/cms/PageDraftToolbar#PageDraftToolbar']},views:{edit:{livePreview:{Component:'/cms/PageDraftToolbar#PagePreviewWindow'}}}},defaultColumns:['title','_status','updatedAt'],listSearchableFields:['title','slug'],description:adminText('Choose a page by name, or create one from a template.','依名稱選擇頁面，或使用版型建立新頁面。')}
+pages.admin={...pages.admin,group:adminText('Website content','網站內容'),hideAPIURL:true,components:{edit:{SaveDraftButton:nativeDraftActions,beforeDocumentControls:['/cms/PageDraftToolbar#PageDraftToolbar']},views:{edit:{livePreview:{Component:'/cms/PageDraftToolbar#PagePreviewWindow'}}}},defaultColumns:['title','_status','updatedAt'],listSearchableFields:['title','slug'],description:adminText('Choose a page by name, or create one from a template.','依名稱選擇頁面，或使用版型建立新頁面。')}
 pages.hooks={...pages.hooks,beforeOperation:[serializePageUpdate],beforeValidate:[checkPageRevision,createTemplatePage,protectPageSlug,prepareReferencePage],beforeChange:[protectPageSlug,protectExistingWebsiteEvent,prepareReferencePage,bilingual],afterChange:[initialiseTemplateTranslation,returnPageRevision],afterError:[contentIntegrityAfterError]}
 const collectionNames = (singular:string, plural:string, chinese:string) => ({
   singular:adminText(singular,chinese), plural:adminText(plural,chinese),

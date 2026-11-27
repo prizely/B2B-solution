@@ -2,7 +2,9 @@
 
 import {useCallback, useEffect, useId, useRef, useState, type ReactNode} from 'react'
 import {mediaUrl} from '../content/model'
-import type {ReferenceEdit} from '../content/reference/editing'
+import {playHeadlineEffect} from '../components/playHeadlineEffect'
+import {HeadlinePreviewContext} from './HeadlineAnimationControl'
+import type {HeadlineEffect, ReferenceEdit} from '../content/reference/editing'
 import type {EditorSlots} from './reference-editor-labels'
 import type {CanvasDocument} from './editor-canvas-document'
 import './editor-canvas.css'
@@ -44,8 +46,10 @@ export function CanvasWorkspace({canvas, entries, slots, zh, readOnly, pagesPane
   const [inspectorOpen, setInspectorOpen] = useState(false)
   const fieldList = useRef<HTMLSelectElement>(null)
   const inspector = useRef<HTMLElement>(null)
+  const playback = useRef<(() => void) | undefined>(undefined)
   const instance = useId()
-  const key = entries.some(entry => entry.key === selected) ? selected : entries[0]?.key
+  const currentEntry = entries.find(entry => entry.key === selected) ?? entries[0]
+  const key = currentEntry?.key
   const settingsLabel = zh ? '編輯網站資訊' : 'Edit site information'
   const otherLabel = canvas.otherSlug === 'contact'
     ? (zh ? '編輯聯絡區塊' : 'Edit Contact section')
@@ -56,6 +60,24 @@ export function CanvasWorkspace({canvas, entries, slots, zh, readOnly, pagesPane
     setOwner(null)
     setTab('edit')
   }, [])
+
+  const stopPreview = useCallback(() => {
+    playback.current?.()
+    playback.current = undefined
+  }, [])
+
+  // Typing, switching fields or leaving this canvas restores the editable heading.
+  useEffect(() => stopPreview, [frame, key, tab, owner, currentEntry?.value, stopPreview])
+
+  function previewHeadline(effect?: HeadlineEffect) {
+    stopPreview()
+    if (!effect || !key || !frame) return
+    const slot = frame.querySelector<HTMLElement>(`[data-canvas-slot="${CSS.escape(key)}"]`)
+    const heading = slot?.closest('h1')
+    if (!slot || !heading) return
+    heading.scrollIntoView({block: 'nearest'})
+    playback.current = playHeadlineEffect(heading, effect, frame.documentElement.lang, false, slot.dataset.placeholder)
+  }
 
   useEffect(() => {
     if (!frame) return
@@ -72,7 +94,7 @@ export function CanvasWorkspace({canvas, entries, slots, zh, readOnly, pagesPane
         el.contentEditable = readOnly ? 'false' : 'plaintext-only'
         el.setAttribute('role', 'textbox')
         el.setAttribute('aria-readonly', String(readOnly))
-        if (frame.activeElement !== el && el.textContent !== entry.value) el.textContent = entry.value
+        if ((frame.activeElement !== el || !frame.hasFocus()) && el.textContent !== entry.value) el.textContent = entry.value
       } else {
         el.setAttribute('role', 'button')
         if (entry.kind === 'image') {
@@ -96,6 +118,7 @@ export function CanvasWorkspace({canvas, entries, slots, zh, readOnly, pagesPane
       }
     }
     function activate(event: Event) {
+      stopPreview()
       const target = element(event)
       const slot = target?.closest<HTMLElement>('[data-canvas-slot]')
       if (slot?.dataset.canvasSlot) {
@@ -152,7 +175,7 @@ export function CanvasWorkspace({canvas, entries, slots, zh, readOnly, pagesPane
       frame.removeEventListener('submit', prevent)
       frame.removeEventListener('drop', prevent)
     }
-  }, [frame, choose, edit, readOnly, settingsLabel, otherLabel])
+  }, [frame, choose, edit, readOnly, settingsLabel, otherLabel, stopPreview])
 
   const groups = new Map<string, {section: string; entries: ReferenceEdit[]}>()
   for (const entry of entries) {
@@ -199,7 +222,10 @@ export function CanvasWorkspace({canvas, entries, slots, zh, readOnly, pagesPane
               <option key={entry.key} value={entry.key}>{fieldChoice(entry, slots)}</option>)}</optgroup>)}
           </select>
           {owner ? <p>{owner === 'settings' ? (zh ? '這個區域由全站共用。' : 'This area is shared across the website.')
-            : (zh ? '這個區塊在另一個頁面中編輯。' : 'Open the related page to edit this section.')}</p> : key && controls(key)}
+            : (zh ? '這個區塊在另一個頁面中編輯。' : 'Open the related page to edit this section.')}</p>
+            : key && <HeadlinePreviewContext.Provider value={frame ? previewHeadline : undefined}>
+              {controls(key)}
+            </HeadlinePreviewContext.Provider>}
           {!owner && linkKey && <button type="button" className="site-editor-link-edit"
             onClick={() => choose(linkKey)}>{zh ? '更改連結網址' : 'Change link address'}</button>}
           {(canvas.settingsHref || canvas.otherHref) && <div className="site-editor-related">

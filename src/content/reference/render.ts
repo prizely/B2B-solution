@@ -2,7 +2,7 @@ import type {ContentPage,Locale,Settings} from '../model'
 import {applyReferenceEditor,hasReferenceEditorTokens,type ReferenceEditorValue} from './editing'
 import {contactSectionHref,referencePath} from './routes'
 import {parseHTML} from 'linkedom'
-import {prepareTypingHeadline} from './headline-animation'
+import {prepareAnimatedHeadline} from './headline-animation'
 
 const boundary='<!--dashboard-part-boundary-23962c-->'
 export const escapeReferenceText=(value:string)=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;').replaceAll('{','&#123;').replaceAll('}','&#125;')
@@ -16,9 +16,9 @@ function renderParts(parts:string[],content?:ReferenceEditorValue){
   return applyReferenceEditor(markup,content).split(boundary)
 }
 
-function pageBody(page:ContentPage) {
+function pageBody(page:ContentPage, preview = false) {
   const parts = page.sections.map(section=>section.body || '')
-  const sections = renderParts(page.slug === 'home' ? prepareTypingHeadline(parts, page.referenceContent) : parts, page.referenceContent)
+  const sections = renderParts(page.slug === 'home' ? prepareAnimatedHeadline(parts, page.referenceContent, preview) : parts, page.referenceContent)
   return sections.filter((_, index)=>page.sections[index].visible !== false).join('')
 }
 
@@ -43,7 +43,7 @@ function appendContact(body:string, contact:ContentPage) {
 }
 
 /** Fixed layout markup and editable content are joined only at display time. */
-export function renderReferenceMarkup(page:ContentPage,settings:Settings,locale:Locale,contact?:ContentPage){
+export function renderReferenceMarkup(page:ContentPage,settings:Settings,locale:Locale,contact?:ContentPage,preview = false){
   const other=locale==='en'?'zh-Hant':'en',suffix=referencePath(page)
   const alternate=`/${other}${suffix?'/'+suffix:''}`
   const tokens:Record<string,string>={
@@ -59,7 +59,7 @@ export function renderReferenceMarkup(page:ContentPage,settings:Settings,locale:
   const shared=renderParts([
     header,replaceSettings(settings.ui.referenceFooter||''),replaceSettings(settings.ui.referenceWidgets||''),
   ],settings.referenceContent)
-  const body = pageBody(page)
+  const body = pageBody(page,preview)
   const combined = contact?.id === page.id ? `<div id="contact">${body}</div>` : contact ? appendContact(body, contact) : body
   const markup = `<div class="wrapBox">${shared[0]}${combined}${shared[1]}</div>${shared[2]}`
   // Older installations store the original navigation and buttons in the database.

@@ -1,0 +1,78 @@
+/* The actions share the editor's sticky document header and stay in the reading order. */
+.doc-controls:has(.doc-controls__controls > .page-changes-bar) {
+  top: 0;
+  background: var(--theme-bg);
+}
+.doc-controls:has(.doc-controls__controls > .page-changes-bar) .doc-controls__wrapper {
+  height: auto;
+  min-height: var(--doc-controls-height);
+}
+.doc-controls__controls-wrapper:has(> .doc-controls__controls > .page-changes-bar) {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: auto;
+  padding-block: .35rem;
+}
+.doc-controls__controls:has(> .page-changes-bar) {
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow: visible;
+}
+.doc-controls__controls:has(> .page-changes-bar)::after { display: none; }
+.doc-controls__controls > .page-changes-bar { flex: 1 1 20rem; }
+.page-changes-bar {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .375rem .75rem;
+  min-inline-size: 0;
+  padding: .375rem .65rem;
+  border-inline-start: 3px solid var(--workspace-accent);
+  background: var(--workspace-selected);
+  color: var(--theme-text);
+}
+.page-changes-bar[data-error] {
+  background: var(--workspace-warning-bg);
+  border-inline-start-color: var(--workspace-warning-text);
+  color: var(--workspace-warning-text);
+}
+.page-changes-bar__status {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-weight: 550;
+  line-height: 1.4;
+}
+.page-changes-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .375rem;
+}
+.page-changes-bar .page-changes-bar__actions button {
+  border: 1px solid currentColor;
+  border-radius: 0;
+  padding: .35rem .7rem;
+  min-block-size: 2.25rem;
+  background: transparent;
+  color: var(--theme-text);
+  font: inherit;
+  font-weight: 550;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.page-changes-bar__native-save :is(.form-submit, .btn) { margin: 0; }
+.page-changes-bar .page-changes-bar__actions :is(.page-changes-bar__save, .page-changes-bar__native-save button) {
+  color: var(--workspace-on-accent);
+  background: var(--workspace-accent);
+  border-color: var(--workspace-accent);
+}
+.page-changes-bar button:enabled:hover { text-decoration: underline; text-underline-offset: .18em; }
+.page-changes-bar button:disabled { opacity: .55; cursor: default; }
+.page-changes-bar button:focus-visible { outline: 2px solid var(--workspace-focus); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .page-changes-bar .page-changes-bar__actions button { min-block-size: 44px; }
+}

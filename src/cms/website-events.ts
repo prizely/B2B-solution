@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {ValidationError, type CollectionBeforeChangeHook, type CollectionConfig} from 'payload'
-import {adminOnly, publishedOnly, publishingGuide} from './schema'
+import {adminOnly, nativeDraftActions, publishedOnly, publishingGuide} from './schema'
 import {reserveWebsiteEventAddress} from './event-address'
 import {adminText} from './admin-language'
 
@@ -92,6 +92,7 @@ export const websiteEvents: CollectionConfig = {
     group: adminText('Website content','網站內容'),
     hideAPIURL: true,
     useAsTitle: 'title',
+    components: {edit: {SaveDraftButton: nativeDraftActions}},
     defaultColumns: ['title', 'date', '_status', 'updatedAt'],
     description: adminText('Save your draft before switching languages. Preview both translations, then publish the event to the website.','切換語言前請先儲存草稿。預覽兩種語言的內容後，即可將活動發佈到網站。'),
   },

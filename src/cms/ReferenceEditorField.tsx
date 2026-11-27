@@ -185,8 +185,9 @@ export function ReferenceEditorField(props: JSONFieldClientProps & {
         path={`${inputPath}.value`} Label={inputLabel(`${inputPath}.value`, label)} value={entry.value}
         rows={entry.value.length > 100 ? 4 : 2} readOnly={readOnly} Error={null}
         onChange={(event: ChangeEvent<HTMLTextAreaElement>) => update(entry.key, 'value', event.target.value)} />}
-      {slots[entry.key]?.supportsTyping && <HeadlineAnimationControl checked={entry.animation === 'typing'}
-        zh={zh} disabled={readOnly} onChange={enabled => update(entry.key, 'animation', enabled ? 'typing' : undefined)} />}
+      {slots[entry.key]?.supportsHeadlineEffects && <HeadlineAnimationControl value={entry.animation}
+        zh={zh} disabled={readOnly} empty={!entry.value.trim()}
+        onChange={effect => update(entry.key, 'animation', effect)} />}
       {entry.kind === 'link' && <TextInput
         path={`${inputPath}.value`} Label={inputLabel(`${inputPath}.value`, label)} value={entry.value}
         readOnly={readOnly} Error={null}

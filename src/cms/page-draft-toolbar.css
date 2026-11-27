@@ -47,7 +47,6 @@
   color: var(--workspace-muted);
 }
 .page-draft-toolbar__document span strong { font-weight: 400; }
-.page-draft-toolbar__status[data-state="error"] { color: var(--theme-error-700, #86271d); }
 .page-draft-toolbar button {
   appearance: none;
   background: var(--theme-bg, white);

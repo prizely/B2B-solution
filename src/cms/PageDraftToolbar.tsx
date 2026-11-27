@@ -6,18 +6,15 @@ import {
   useFormInitializing, useFormModified, useLivePreviewContext, useLocale, useTranslation,
 } from '@payloadcms/ui'
 import {formatAdminURL} from 'payload/shared'
-import type {EditViewProps, FormState} from 'payload'
+import type {EditViewProps} from 'payload'
 import {EditingLanguage} from './PagePublishing'
+import {PageChangesBar} from './PageChangesBar'
+import {pageFieldsSignature} from './page-change-history'
 import {createPageDraftQueue} from './page-draft-queue'
+import {usePageChangeHistory} from './usePageChangeHistory'
 import './page-draft-toolbar.css'
 
 const pendingImage = '[data-editor-media-picker][aria-busy="true"]'
-
-function pageFieldsSignature(fields: FormState) {
-  return JSON.stringify(Object.entries(fields)
-    .filter(([key]) => /^(title|slug|description|referenceContent|sections)(\.|$)/.test(key))
-    .map(([key, field]) => [key, field.value, field.rows?.map(row => row.id)]))
-}
 
 function waitForImage(form: HTMLFormElement) {
   return new Promise<boolean>(resolve => {
@@ -65,6 +62,7 @@ function SavedPageToolbar({id, locale}: {id: number | string; locale: string}) {
   const title = useFormFields(([fields]) => fields.title?.value)
   // Changes to errors, timestamps and other server bookkeeping must never trigger a draft.
   const signature = useFormFields(([fields]) => pageFieldsSignature(fields))
+  const {canUndo, undo: undoLastEdit, reset, checkpoint} = usePageChangeHistory(signature, modified, !initializing && Boolean(hasSavePermission))
   const {url, isLivePreviewing, setIsLivePreviewing, setPreviewWindowType} = useLivePreviewContext()
   const zh = useTranslation().i18n.language === 'zh-TW'
   const [busy, setBusy] = useState(false)
@@ -125,6 +123,17 @@ function SavedPageToolbar({id, locale}: {id: number | string; locale: string}) {
     }
   }, [queue, form])
 
+  const saveNow = useCallback(() => { void afterDraft(checkpoint) }, [afterDraft, checkpoint])
+
+  function undo() {
+    const restore = () => undoLastEdit(queue.getSavedSignature())
+    if (form.formRef.current?.querySelector(pendingImage)) {
+      void afterDraft(restore)
+    } else {
+      restore()
+    }
+  }
+
   useEffect(() => {
     const pending = () => queue.hasUnsaved() || locked.current || Boolean(form.formRef.current?.querySelector(pendingImage))
     const leave = (event: Event, target: URL) => {
@@ -148,7 +157,7 @@ function SavedPageToolbar({id, locale}: {id: number | string; locale: string}) {
         // Enter in a text field saves privately; publishing requires the Publish button.
         event.preventDefault()
         event.stopImmediatePropagation()
-        void queue.flush()
+        saveNow()
         return
       }
       if (!pending() || !element.matches('.workspace-language') || element.method !== 'get') return
@@ -164,7 +173,7 @@ function SavedPageToolbar({id, locale}: {id: number | string; locale: string}) {
       if (event.target instanceof Element && event.target.closest('[role="dialog"], .drawer')) return
       event.preventDefault()
       event.stopImmediatePropagation()
-      if (!locked.current) void queue.flush()
+      saveNow()
     }
     const unload = (event: BeforeUnloadEvent) => {
       if (queue.hasUnsaved() || form.formRef.current?.querySelector(pendingImage)) {
@@ -182,7 +191,7 @@ function SavedPageToolbar({id, locale}: {id: number | string; locale: string}) {
       window.removeEventListener('keydown', shortcut, true)
       window.removeEventListener('beforeunload', unload)
     }
-  }, [queue, afterDraft, form.formRef])
+  }, [queue, afterDraft, saveNow, form.formRef])
 
   async function publish() {
     const response = await form.submit({action: saveURL(), method: 'PATCH', overrides: {_status: 'published'}})
@@ -192,23 +201,24 @@ function SavedPageToolbar({id, locale}: {id: number | string; locale: string}) {
       setHasPublishedDoc(true)
       setMostRecentVersionIsAutosaved(false)
       setUnpublishedVersionCount(0)
+      reset()
     }
   }
 
   const status = waitingForImage ? (zh ? '正在載入所選圖片…' : 'Loading selected image…')
     : draft === 'error' ? (zh ? '草稿儲存失敗' : 'Draft could not be saved')
     : draft === 'saving' ? (zh ? '正在儲存…' : 'Saving…')
-    : draft === 'pending' ? (zh ? '等待儲存' : 'Changes waiting to save')
+    : draft === 'pending' ? (zh ? '尚有未儲存的變更' : 'Unsaved changes')
     : publishFailed ? (zh ? '發佈失敗，草稿已儲存' : 'Publish failed. Draft saved')
     : !hasPublishedDoc || unpublishedVersionCount > 0 ? (zh ? '草稿已儲存' : 'Draft saved')
     : (zh ? '已發佈' : 'Published')
+  const showChanges = hasSavePermission && (canUndo || draft !== 'saved')
   return <div className="page-draft-toolbar">
     <div className="page-draft-toolbar__document">
       <strong>{typeof title === 'string' && title.trim() || (zh ? '未命名頁面' : 'Untitled page')}</strong>
       <EditingLanguage />
     </div>
-    <span role="status" aria-live="polite" className="page-draft-toolbar__status" data-state={draft}>{status}</span>
-    {draft === 'error' && <button type="button" disabled={busy} onClick={() => void queue.flush()}>{zh ? '重試' : 'Retry'}</button>}
+    {!showChanges && <span role="status" className="page-draft-toolbar__status">{status}</span>}
     <button type="button" disabled={busy || !url} aria-pressed={isLivePreviewing}
       onClick={() => void afterDraft(() => { setPreviewWindowType('iframe'); setIsLivePreviewing(!isLivePreviewing) })}>
       {isLivePreviewing ? (zh ? '關閉預覽' : 'Close preview') : (zh ? '預覽' : 'Preview')}
@@ -216,5 +226,8 @@ function SavedPageToolbar({id, locale}: {id: number | string; locale: string}) {
     {hasPublishPermission && <button type="button" className="page-draft-toolbar__publish"
       disabled={busy || form.disabled || (!modified && draft === 'saved' && hasPublishedDoc && !unpublishedVersionCount)}
       onClick={() => void afterDraft(publish)}>{zh ? '發佈' : 'Publish'}</button>}
+    {showChanges && <PageChangesBar zh={zh} status={status} error={draft === 'error' || publishFailed}
+      canSave={!busy && !form.disabled && (draft === 'pending' || draft === 'error')}
+      onSave={saveNow} canUndo={!busy && !form.disabled && canUndo} onUndo={undo} />}
   </div>
 }

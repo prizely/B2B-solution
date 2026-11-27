@@ -2,6 +2,7 @@ import { PublishingGuide as PublishingGuide_2a57fab69261ec31346fe162528b6310 } f
 import { LogoURLField as LogoURLField_207cd049eddf1436c4eadf4275be0a1c } from '../../../cms/ReferenceEditorField'
 import { ReferenceEditor as ReferenceEditor_8fc88eb77649cb8fa54a8f6160f146e8 } from '../../../cms/ReferenceEditor'
 import { InterfaceLabelsField as InterfaceLabelsField_207cd049eddf1436c4eadf4275be0a1c } from '../../../cms/ReferenceEditorField'
+import { NativeDraftChanges as NativeDraftChanges_1073691d4079cde686d38bf04a2561ba } from '../../../cms/NativeDraftChanges'
 import { PageTemplateChoice as PageTemplateChoice_2a57fab69261ec31346fe162528b6310 } from '../../../cms/PagePublishing'
 import { PageSlugField as PageSlugField_207cd049eddf1436c4eadf4275be0a1c } from '../../../cms/ReferenceEditorField'
 import { PageDraftToolbar as PageDraftToolbar_8a182516b4bb990ef34142b6d6b192a0 } from '../../../cms/PageDraftToolbar'
@@ -23,6 +24,7 @@ export const importMap = {
   "/cms/ReferenceEditorField#LogoURLField": LogoURLField_207cd049eddf1436c4eadf4275be0a1c,
   "/cms/ReferenceEditor#ReferenceEditor": ReferenceEditor_8fc88eb77649cb8fa54a8f6160f146e8,
   "/cms/ReferenceEditorField#InterfaceLabelsField": InterfaceLabelsField_207cd049eddf1436c4eadf4275be0a1c,
+  "/cms/NativeDraftChanges#NativeDraftChanges": NativeDraftChanges_1073691d4079cde686d38bf04a2561ba,
   "/cms/PagePublishing#PageTemplateChoice": PageTemplateChoice_2a57fab69261ec31346fe162528b6310,
   "/cms/ReferenceEditorField#PageSlugField": PageSlugField_207cd049eddf1436c4eadf4275be0a1c,
   "/cms/PageDraftToolbar#PageDraftToolbar": PageDraftToolbar_8a182516b4bb990ef34142b6d6b192a0,

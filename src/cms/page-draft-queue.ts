@@ -6,6 +6,7 @@ export function createPageDraftQueue(save: () => Promise<boolean>, delay = 1200)
   let saved = 0
   let state: DraftState = 'saved'
   let signature: string | undefined
+  let savedSignature: string | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let running: Promise<boolean> | undefined
   const listeners = new Set<() => void>()
@@ -24,6 +25,9 @@ export function createPageDraftQueue(save: () => Promise<boolean>, delay = 1200)
   async function drain() {
     while (saved < revision) {
       const writing = revision
+      const writingSignature = signature
+      // The server may receive even a request whose response fails to arrive.
+      savedSignature = undefined
       setState('saving')
       try {
         if (!await save()) {
@@ -35,6 +39,7 @@ export function createPageDraftQueue(save: () => Promise<boolean>, delay = 1200)
         return false
       }
       saved = writing
+      savedSignature = writingSignature
     }
     setState('saved')
     return true
@@ -53,6 +58,14 @@ export function createPageDraftQueue(save: () => Promise<boolean>, delay = 1200)
     observe(value: string, modified: boolean) {
       const changed = value !== signature
       signature = value
+      if (!running && !modified && saved === revision) savedSignature = value
+      if (!running && saved < revision && value === savedSignature) {
+        // The edit was undone before the scheduled submission started.
+        clearTimer()
+        saved = revision
+        setState('saved')
+        return
+      }
       if (changed && modified) {
         revision += 1
         if (!running) setState('pending')
@@ -62,6 +75,7 @@ export function createPageDraftQueue(save: () => Promise<boolean>, delay = 1200)
     },
     flush,
     hasUnsaved: () => saved < revision,
+    getSavedSignature: () => savedSignature,
     getState: () => state,
     subscribe(notify: () => void) {
       listeners.add(notify)
